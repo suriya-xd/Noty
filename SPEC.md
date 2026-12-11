@@ -206,3 +206,11 @@ Quick captures, filed into the notes later. Built from GitHub issues #1 to #7.
 ### 5.5 Share to Noetic (Android)
 - The app is a share target for plain text. MainActivity queues shared text (at launch or while running) and the page takes it once the open workspace is known, making a pending rough note for each and opening the inbox.
 - `scripts/patch-android-manifest.mjs` adds the share intent filter after `tauri android init`, as it does for the background job.
+
+---
+
+## 6. Android home screen widgets
+- **Rough note**: tapping it opens a small native box over the home screen (QuickCaptureActivity.kt). Saving writes a pending rough note into the open workspace's inbox, in the same form as the app's. Leaving the box with text in it (Back, a tap outside, switching away) keeps the text, as the app keeps rough notes as they are typed; only Discard throws it away. Before the app has opened a notes folder, the widget opens the app instead.
+- **Pinned notes**: a resizable list of the open workspace's pins (the dashboard's Pinned items) that still exist, with icons for notes, canvases and folders. A tap opens the note or canvas, or shows the folder in Notes; the title opens the app and the pen opens the rough note box.
+- The widgets run without the app, so the page hands them what they show (`window.NoeticAndroid.updateWidgets`) whenever the notes folder, the workspace or its pins change, and MainActivity keeps it and redraws them. Taps come back through `takeOpenItem()`, as shared text does.
+- Their layouts and texts live in `src-tauri/gen/android/app/src/main/res` under `noetic_` names, which `tauri android init` doesn't create, so they stay; `scripts/patch-android-manifest.mjs` registers them.

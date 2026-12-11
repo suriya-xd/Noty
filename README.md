@@ -14,6 +14,10 @@ Local-first Markdown notes for desktop (Windows, macOS, Linux) and Android, buil
 
 **Rough note** (top bar, or the button at the bottom of the phone screen) opens a blank page: just type. Rough notes stay on the device, in a separate inbox for each workspace (`.noetic/inbox/<workspace>/`, left out of git through the clone's own `.git/info/exclude`), and never sync. From the **Inbox**, **File** puts one into your notes: as a new note, appended to a note, or as a new note linked under one. The app suggests the 3 notes it most likely belongs to, using a small embedding model that runs on the device. A filed rough note can be undone until a sync has uploaded what it changed; then it is removed from the inbox. On Android, text shared from another app ("Share to Noetic") arrives in the inbox.
 
+## Android widgets
+
+Two home screen widgets: **Rough note** opens a small box over the home screen that saves straight into the open workspace's inbox, without starting the whole app; **Pinned notes** lists the open workspace's pinned notes, canvases and folders (pin them from an item's ⋯ menu), and a tap opens one in the app.
+
 The interface says "workspace" and "sync"; repository and branch names do not appear in it.
 
 ## Development
@@ -35,6 +39,7 @@ npm run test:wikilinks
 npm run test:canvas
 npm run test:blocks
 npm run test:rough        # rough notes: formatting, filing, undo, suggestions ranking
+npm run test:widgets      # what the Android pinned notes widget lists
 ```
 
 A build without the model still works, with suggestions turned off; a release build stops with a message asking for it. Suggestions aren't available in the browser dev mode, where a note can be chosen by name instead.
