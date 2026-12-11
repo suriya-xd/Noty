@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONArray
+import org.json.JSONObject
 
 // Kept in the repository on purpose: `tauri android init` only creates this file when it is
 // missing, so this version is used instead of Tauri's template (which is the same minus the
@@ -26,6 +27,8 @@ class MainActivity : TauriActivity() {
     makeRoomForKeyboard()
     // Opened from another app's share sheet: the page picks the text up once it has started.
     takeSharedText(intent)
+    // Opened from a pinned item in the gallery widget: likewise.
+    takeOpenItem(intent)
   }
 
   /** "Share to Noetic" while the app is already running (the activity is single-task). */
@@ -35,6 +38,25 @@ class MainActivity : TauriActivity() {
     if (takeSharedText(intent)) {
       webView?.post { webView?.evaluateJavascript("window.dispatchEvent(new Event('noetic-shared-text'))", null) }
     }
+    if (takeOpenItem(intent)) {
+      webView?.post { webView?.evaluateJavascript("window.dispatchEvent(new Event('noetic-open-item'))", null) }
+    }
+  }
+
+  /**
+   * A pinned item tapped in the gallery widget (GalleryWidget.kt), kept until the page takes it
+   * (`window.NoeticAndroid.takeOpenItem()`) and opens it. Only the latest tap counts.
+   */
+  private fun takeOpenItem(received: Intent?): Boolean {
+    val intent = received ?: return false
+    if (intent.action != OPEN_ITEM) return false
+    val path = intent.getStringExtra(EXTRA_PATH)
+    // Taken once: a later rotation recreates the activity with the same intent.
+    intent.action = null
+    if (path.isNullOrEmpty()) return false
+    val item = JSONObject().put("path", path).put("isFolder", intent.getBooleanExtra(EXTRA_IS_FOLDER, false))
+    synchronized(SHARED) { openItem = item.toString() }
+    return true
   }
 
   /**
@@ -81,6 +103,13 @@ class MainActivity : TauriActivity() {
   companion object {
     /** Shared text waiting for the page. */
     private val SHARED = mutableListOf<String>()
+
+    /** A pinned item from the gallery widget waiting for the page, as JSON. Guarded by SHARED. */
+    private var openItem: String? = null
+
+    const val OPEN_ITEM = "com.noetic.app.OPEN_ITEM"
+    const val EXTRA_PATH = "path"
+    const val EXTRA_IS_FOLDER = "isFolder"
   }
 
   private class ClipboardBridge(private val context: Context) {
@@ -89,6 +118,16 @@ class MainActivity : TauriActivity() {
     fun takeSharedText(): String {
       val texts = synchronized(SHARED) { SHARED.toList().also { SHARED.clear() } }
       return JSONArray(texts).toString()
+    }
+
+    /** The pinned item last tapped in the gallery widget as JSON `{path, isFolder}`, or ""; taken once. */
+    @JavascriptInterface
+    fun takeOpenItem(): String = synchronized(SHARED) { (openItem ?: "").also { openItem = null } }
+
+    /** What the home screen widgets show (src/utils/androidWidgets.ts); redraws them. */
+    @JavascriptInterface
+    fun updateWidgets(json: String) {
+      WidgetState.update(context, json)
     }
 
     /**

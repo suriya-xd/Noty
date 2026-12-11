@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widgets (WidgetState.kt, RoughNoteWidget.kt, GalleryWidget.kt, QuickCaptureActivity.kt). -->
+<resources>
+    <string name="noetic_rough_widget_label">Rough note</string>
+    <string name="noetic_rough_widget_description">Write a rough note from the home screen. It goes to your inbox, to file later.</string>
+    <string name="noetic_rough_widget_hint">Tap to write</string>
+    <string name="noetic_gallery_widget_label">Pinned notes</string>
+    <string name="noetic_gallery_widget_description">Your pinned notes, canvases and folders, one tap away.</string>
+    <string name="noetic_gallery_title">Pinned</string>
+    <string name="noetic_gallery_empty">Pin notes, canvases or folders in Noetic to see them here.</string>
+    <string name="noetic_gallery_open_app">Open Noetic once to show your pinned notes here.</string>
+    <string name="noetic_kind_note">Note</string>
+    <string name="noetic_kind_canvas">Canvas</string>
+    <string name="noetic_kind_folder">Folder</string>
+    <string name="noetic_capture_title">Rough note</string>
+    <string name="noetic_capture_hint">Write it down…</string>
+    <string name="noetic_capture_save">Save</string>
+    <string name="noetic_capture_discard">Discard</string>
+    <string name="noetic_capture_this_device">This device</string>
+    <string name="noetic_capture_saved">Saved to your inbox</string>
+    <string name="noetic_capture_failed">Couldn\'t save the rough note: %1$s</string>
+    <string name="noetic_capture_open_app_first">Open Noetic once first, so it knows where your notes are.</string>
+    <string name="noetic_new_rough_note">New rough note</string>
+
+    <style name="NoeticQuickCapture" parent="@android:style/Theme.Material.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.InputMethod</item>
+        <item name="android:colorAccent">#38BDF8</item>
+        <item name="android:textColorPrimary">#F0F6FC</item>
+    </style>
+</resources>

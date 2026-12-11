@@ -30,6 +30,7 @@
     "test:auth": "npx tsx ./scripts/test-device-flow.ts",
     "test:sync": "npx tsx ./scripts/test-sync-status.ts",
     "test:workspaces": "npx tsx ./scripts/test-workspaces.ts",
+    "test:widgets": "tsx scripts/test-widgets.ts",
     "test:rough": "npx tsx ./scripts/test-rough-notes.ts"
   },
   "dependencies": {

@@ -138,6 +138,8 @@ interface MobileShellProps {
   onOpenInbox: () => void;
   /** Rough notes waiting to be filed. */
   inboxCount: number;
+  /** A folder to show, from a tap in the home screen gallery widget; `seq` changes on each tap. */
+  folderRequest?: { path: string; seq: number } | null;
   onSimulateState?: (state: string) => void;
   onRefreshFiles?: () => Promise<void>;
   onPreviewImage?: (src: string, alt?: string, title?: string) => void;
@@ -343,6 +345,7 @@ export const MobileShell: FC<MobileShellProps> = ({
   onNewRoughNote,
   onOpenInbox,
   inboxCount,
+  folderRequest,
   onSimulateState,
   onRefreshFiles,
   onPreviewImage,
@@ -810,6 +813,12 @@ export const MobileShell: FC<MobileShellProps> = ({
     setQuery("");
     setTab("notes");
   };
+
+  const openFolderRef = useRef(openFolder);
+  openFolderRef.current = openFolder;
+  useEffect(() => {
+    if (folderRequest) openFolderRef.current(folderRequest.path);
+  }, [folderRequest]);
 
   const dashboardTab = (
     <>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pinned notes widget (GalleryWidget.kt). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/noetic_widget_bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="8dp">
+
+        <LinearLayout
+            android:id="@+id/noetic_gallery_title"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/noetic_gallery_title"
+                android:textColor="#F0F6FC"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/noetic_gallery_workspace"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#8B949E"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/noetic_gallery_capture"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="@string/noetic_new_rough_note"
+            android:padding="9dp"
+            android:src="@drawable/noetic_ic_pen_sky" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/noetic_gallery_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="#21262D"
+            android:dividerHeight="1dp"
+            android:paddingBottom="6dp"
+            android:clipToPadding="false" />
+
+        <TextView
+            android:id="@+id/noetic_gallery_empty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:padding="16dp"
+            android:text="@string/noetic_gallery_empty"
+            android:textColor="#8B949E"
+            android:textSize="14sp" />
+    </FrameLayout>
+</LinearLayout>

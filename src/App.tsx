@@ -12,7 +12,8 @@ import {
   VaultEntry,
 } from "./types/noetic";
 import { vaultIndex } from "./utils/wikilinks/vaultIndex";
-import { recordOpened, removeFromQuickAccess, renameInQuickAccess, setQuickAccessScope } from "./utils/quickAccess";
+import { recordOpened, removeFromQuickAccess, renameInQuickAccess, setQuickAccessScope, useQuickAccess } from "./utils/quickAccess";
+import { pushWidgetState, takeOpenItem, widgetItems, widgetsAvailable } from "./utils/androidWidgets";
 import { backlinksGraph } from "./utils/wikilinks/backlinksGraph";
 import { renameFileWithWikilinks } from "./utils/wikilinks/refactorLinks";
 import { flushPendingEdits } from "./utils/pendingEdits";
@@ -28,7 +29,7 @@ import {
 } from "./utils/syncStatus";
 import type { SyncProblem, SyncReason } from "./utils/syncStatus";
 import { isAssetPath, withoutAssets } from "./utils/assets";
-import { formatRoughContent, newRoughNote, parseRoughNote, serializeRoughNote } from "./utils/roughNotes";
+import { formatRoughContent, inboxFolder, newRoughNote, parseRoughNote, serializeRoughNote } from "./utils/roughNotes";
 import type { FilingChoice, FilingIO, RoughNote } from "./utils/roughNotes";
 import { suggestionsFrom } from "./utils/roughSuggestions";
 import type { SuggestionResult } from "./utils/roughSuggestions";
@@ -329,6 +330,62 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusLoaded, roughWorkspace, roughIO, refreshRoughNotes]);
 
+  // Home screen widgets (Android). The gallery widget lists this workspace's pins, and the rough
+  // note widget's box writes into this workspace's inbox, so both are told whenever those change.
+  const quickAccess = useQuickAccess();
+  useEffect(() => {
+    if (!statusLoaded || !widgetsAvailable()) return;
+    const existing = new Map(notesOnly.map((f) => [f.path, f.is_directory] as const));
+    pushWidgetState({
+      vault: vaultPath,
+      workspace: roughWorkspace,
+      inbox: inboxFolder(roughWorkspace),
+      items: widgetItems(quickAccess.pins, existing),
+    });
+  }, [statusLoaded, vaultPath, roughWorkspace, quickAccess.pins, notesOnly]);
+
+  // A rough note typed in the widget's box is written while the app is closed or in the
+  // background: the inbox is read again when the app comes back.
+  useEffect(() => {
+    if (!widgetsAvailable()) return;
+    const onVisible = () => !document.hidden && void refreshRoughNotesRef.current();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  // A pinned item tapped in the gallery widget: MainActivity.kt keeps it until the page takes it,
+  // once the notes are listed.
+  const [folderRequest, setFolderRequest] = useState<{ path: string; seq: number } | null>(null);
+  const handleSelectFileRef = useRef<(relPath: string) => void>(() => {});
+  useEffect(() => {
+    if (!statusLoaded || isLoading || !widgetsAvailable()) return;
+    const take = () => {
+      const item = takeOpenItem();
+      if (!item) return;
+      const entry = filesRef.current.find((f) => f.path === item.path);
+      if (!entry) {
+        showToast("That pinned item isn't in this workspace any more.", "info");
+        return;
+      }
+      setRoughRequest(null);
+      if (entry.is_directory) {
+        handleSelectFileRef.current("");
+        setFolderRequest((prev) => ({ path: entry.path, seq: (prev?.seq ?? 0) + 1 }));
+      } else {
+        handleSelectFileRef.current(entry.path);
+      }
+    };
+    take();
+    const onVisible = () => !document.hidden && take();
+    window.addEventListener("noetic-open-item", take);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("noetic-open-item", take);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusLoaded, isLoading]);
+
   // 3. Initialize vault on startup
   useEffect(() => {
     const initVault = async () => {
@@ -415,6 +472,7 @@ export default function App() {
       showToast(`Error reading file: ${err}`, "error");
     }
   };
+  handleSelectFileRef.current = (relPath: string) => void handleSelectFile(relPath);
 
   const handleCloseTab = (relPath: string) => {
     const index = openTabs.indexOf(relPath);
@@ -900,6 +958,7 @@ export default function App() {
               onNewRoughNote={() => setRoughRequest({ view: "capture" })}
               onOpenInbox={() => setRoughRequest({ view: "inbox" })}
               inboxCount={roughNotes.filter((n) => n.status === "pending").length}
+              folderRequest={folderRequest}
               onSimulateState={handleSimulateState}
               onRefreshFiles={async () => {
                 await refreshFiles(vaultPath);

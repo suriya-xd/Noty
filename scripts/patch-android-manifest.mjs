@@ -1,7 +1,7 @@
 // Registers the app's own Android services in the manifest that `tauri android init` generates
 // (src-tauri/gen/android is created on each build, apart from the Kotlin files kept in the
 // repository), and makes the app a share target for text. Run after `tauri android init`;
-// running it again changes nothing.
+// running it again changes nothing. Also registers the home screen widgets.
 import fs from "node:fs";
 
 const MANIFEST = "src-tauri/gen/android/app/src/main/AndroidManifest.xml";
@@ -21,18 +21,62 @@ const SHARE_FILTER = `            <intent-filter>
             </intent-filter>
 `;
 
+// Home screen widgets: rough note (RoughNoteWidget.kt, with its box QuickCaptureActivity.kt) and
+// pinned notes (GalleryWidget.kt, whose rows come from GalleryWidgetService).
+const WIDGETS = `        <receiver
+            android:name=".RoughNoteWidget"
+            android:label="@string/noetic_rough_widget_label"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/noetic_widget_rough_info" />
+        </receiver>
+        <receiver
+            android:name=".GalleryWidget"
+            android:label="@string/noetic_gallery_widget_label"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/noetic_widget_gallery_info" />
+        </receiver>
+        <service
+            android:name=".GalleryWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+        <activity
+            android:name=".QuickCaptureActivity"
+            android:theme="@style/NoeticQuickCapture"
+            android:label="@string/noetic_capture_title"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:windowSoftInputMode="stateVisible|adjustResize"
+            android:exported="false" />
+`;
+
 let xml = fs.readFileSync(MANIFEST, "utf-8");
+
+/** Adds `block` just before </application>. */
+function addToApplication(block, what) {
+  const end = xml.lastIndexOf("</application>");
+  if (end < 0) {
+    console.error(`No </application> in ${MANIFEST}; can't register ${what}.`);
+    process.exit(1);
+  }
+  const lineStart = xml.lastIndexOf("\n", end) + 1;
+  xml = xml.slice(0, lineStart) + block + xml.slice(lineStart);
+}
 
 if (xml.includes('android:name=".SyncJobService"')) {
   console.log("Manifest already registers SyncJobService.");
 } else {
-  const end = xml.lastIndexOf("</application>");
-  if (end < 0) {
-    console.error(`No </application> in ${MANIFEST}; can't register SyncJobService.`);
-    process.exit(1);
-  }
-  const lineStart = xml.lastIndexOf("\n", end) + 1;
-  xml = xml.slice(0, lineStart) + SERVICE + xml.slice(lineStart);
+  addToApplication(SERVICE, "SyncJobService");
   console.log("Registered SyncJobService in the manifest.");
 }
 
@@ -53,6 +97,13 @@ if (xml.includes("android.intent.action.SEND")) {
   const lineStart = xml.lastIndexOf("\n", close) + 1;
   xml = xml.slice(0, open) + head + xml.slice(tagEnd, lineStart) + SHARE_FILTER + xml.slice(lineStart);
   console.log("Listed Noetic as a share target for text.");
+}
+
+if (xml.includes('android:name=".RoughNoteWidget"')) {
+  console.log("Manifest already registers the home screen widgets.");
+} else {
+  addToApplication(WIDGETS, "the home screen widgets");
+  console.log("Registered the home screen widgets.");
 }
 
 fs.writeFileSync(MANIFEST, xml);
