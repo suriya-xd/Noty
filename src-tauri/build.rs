@@ -14,5 +14,23 @@ fn main() {
     } else {
         println!("cargo::warning=The suggestions model is missing, so suggestions are off in this build. Run `node scripts/fetch-model.mjs`.");
     }
+    link_clang_runtime();
     tauri_build::build()
+}
+
+/// ONNX Runtime's prebuilt macOS library uses `@available`, which calls
+/// `__isPlatformVersionAtLeast` from clang's runtime. Rust links that only through its own
+/// compiler-builtins, and a release build (LTO) leaves it out, so link clang's runtime directly.
+fn link_clang_runtime() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
+        return;
+    }
+    let Ok(out) = std::process::Command::new("xcrun").args(["clang", "-print-resource-dir"]).output() else {
+        return;
+    };
+    let dir = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let lib = Path::new(&dir).join("lib/darwin/libclang_rt.osx.a");
+    if lib.is_file() {
+        println!("cargo::rustc-link-arg={}", lib.display());
+    }
 }
