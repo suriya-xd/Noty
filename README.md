@@ -1,6 +1,43 @@
-# Noetic
+# Noetic (Noty)
 
-Local-first Markdown notes for desktop (Windows, macOS, Linux) and Android, built with Tauri v2, React and CodeMirror 6.
+**Local-first Markdown notes for desktop and Android, synced through your own private GitHub repository.**
+
+Noetic is an Obsidian-style note-taking app built with **Tauri v2 (Rust) + React + CodeMirror 6**. Notes are plain Markdown files on your device. Sync is git under the hood, but the app never shows a repository, a branch or a commit. You see *workspaces* and a sync status, and it just works across Windows, macOS, Linux and Android.
+
+![Tauri](https://img.shields.io/badge/Tauri_v2-24C8DB?logo=tauri&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-005CED?logo=onnx&logoColor=white)
+
+## Highlights
+
+- **Write in Markdown, see it rendered.** A CodeMirror 6 editor with Obsidian-style live preview, `[[wikilinks]]`, backlinks, tables, images, block drag-and-drop and tabs.
+- **Canvas.** Infinite-canvas boards in the open [JSON Canvas](https://jsoncanvas.org/) format, synced card by card.
+- **Automatic git sync, no git knowledge needed.** Sign in with GitHub once; the app creates a private `noetic-notes` repo and keeps it in sync in the background.
+- **Real merging, not "last write wins".** Edits to different notes, or different lines of one note, combine automatically. True conflicts are marked and resolved in a side-by-side picker while everything else keeps syncing.
+- **Workspaces.** Separate sets of notes (Personal, Work…) in one account, each a branch of the same repo.
+- **Rough notes with on-device AI.** Jot something down fast, then file it later. A small embedding model (all-MiniLM-L6-v2, quantized, run with ONNX Runtime) suggests the 3 notes it most likely belongs to. Nothing leaves the device.
+- **Android "Share to Noetic".** Text shared from any app lands in the inbox.
+- **An ecosystem.** My Android apps [Crax](https://github.com/suriya-xd/Crax) (workouts) and [Cents](https://github.com/suriya-xd/Cents) (expenses) write their reports into the same notes repo, so they show up in Noetic as ordinary linked notes.
+
+## Architecture
+
+```
+React + CodeMirror 6 (UI)
+        │  Tauri commands
+        ▼
+Rust core (src-tauri/src)
+ ├─ fs_engine.rs      notes folder, files, assets
+ ├─ git_engine.rs     libgit2: workspaces, save/upload/receive state machine
+ ├─ merge.rs          line-level and canvas-card merging, conflict marks
+ ├─ github_auth.rs    GitHub device-flow sign-in, token refresh
+ ├─ embeddings.rs     on-device ONNX embeddings + per-workspace vector index
+ ├─ rough_notes.rs    inbox, filing, undo
+ └─ background.rs     autosave / autosync triggers
+```
+
+The full design (state machine, sync rules, conflict handling, recovery) is in [SPEC.md](SPEC.md). CI builds desktop and Android on every push, and tagged releases publish installers.
 
 ## How notes are stored and synced
 
