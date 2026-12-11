@@ -19,7 +19,7 @@ Noetic is an Obsidian-style note-taking app built with **Tauri v2 (Rust) + React
 - **Workspaces.** Separate sets of notes (Personal, Work…) in one account, each a branch of the same repo.
 - **Rough notes with on-device AI.** Jot something down fast, then file it later. A small embedding model (all-MiniLM-L6-v2, quantized, run with ONNX Runtime) suggests the 3 notes it most likely belongs to. Nothing leaves the device.
 - **Android "Share to Noetic".** Text shared from any app lands in the inbox.
-- **An ecosystem.** My Android apps [Crax](https://github.com/suriya-xd/Crax) (workouts) and [Cents](https://github.com/suriya-xd/Cents) (expenses) write their reports into the same notes repo, so they show up in Noetic as ordinary linked notes.
+- **An ecosystem.** My Android apps Crax (workouts) and Cents (expenses) write their reports into the same notes repo, so they show up in Noetic as ordinary linked notes.
 
 ## Architecture
 
