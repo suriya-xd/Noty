@@ -172,3 +172,37 @@ Replaces manual Save and Sync. Decided 2026-11-25. Where this differs from secti
 The version check (4.10) ships with step 1. Autosave is not turned on before step 2 is done.
 
 The dev-server backend (`vite-noetic-plugin.ts`) follows step 2 with git's own merge: it holds conflicts the same way, but merges a canvas by line, doesn't hold updates to the open note and can't undo merges.
+
+---
+
+## 5. Rough notes
+Quick captures, filed into the notes later. Built from GitHub issues #1 to #7.
+
+### 5.1 The inbox
+- **Rough note** opens a blank page. Each rough note is saved as you type, as Markdown at `.noetic/inbox/<workspace>/<timestamp>.md` with frontmatter (`status: pending`, `created`). One inbox per workspace; a device with no workspace yet uses `_local`.
+- The inbox never syncs: `/.noetic/inbox/` is added to `.git/info/exclude` (local to the clone, every workspace, never committed) when the folder is opened or connected. Only the inbox is excluded, because `.noetic/format.json` (4.10) sits next to it and must sync.
+- Hidden folders are already left out of the notes list, so the inbox is not in the file tree, search, link targets, backlinks or the hierarchy.
+
+### 5.2 Filing
+- **File** opens the filing step: up to 3 suggested notes, a search for any note by name, and **New standalone note** (title from the first line, editable; a folder, default the top; a taken name gets " 2", " 3", ...).
+- Content gets fixed formatting, never AI: whitespace is tidied, other bullet characters become `-`, and a paragraph of 2 or more short lines (60 characters or fewer, not running on with `,` or "and") becomes a list, after a lead-in line ending in `:`. Code is untouched. The words are never changed.
+- **Append to X**: at the end of X, a blank line, `---`, `*YYYY-MM-DD HH:MM*`, a blank line, the content.
+- **Link under X**: a child note in X's folder (title from the first line, numbered if taken) with `created:` frontmatter and the content, then `- [[Child]]` at the end of X, joining X's trailing list of links if it ends with one.
+- Append or link is chosen by size: one paragraph with no headings, lists or code, 280 characters or fewer, is appended; anything else is linked. A toggle overrides it for one rough note.
+- A filed rough note records `status: filed`, `filed_at`, `target`, `action`, `changed` (the notes it changed) and `undo` in its frontmatter, and is listed under "Filed — waiting to sync".
+
+### 5.3 Clean-up and Undo
+- After every sync (Sync now, the workspace switch's save, the Android background upload), a filed rough note is deleted when every file it changed is committed as it is on disk, the cloud has that same version, and none is held as a conflict. Otherwise it waits for the next sync.
+- A changed file that was renamed or deleted first keeps the rough note, flagged (`flag: missing`); it can then be removed by hand. Later edits to filed content are not tracked.
+- **Undo** before then deletes notes the filing created and removes text it added (only while that text is unchanged), and makes the rough note pending again.
+
+### 5.4 Suggestions
+- all-MiniLM-L6-v2 (quantized, 23 MB) runs in Rust with ONNX Runtime: linked into the desktop app, and loaded from `libonnxruntime.so` (shipped in the APK) on Android. The model is built into the app; `scripts/fetch-model.mjs` downloads it.
+- One index per workspace in the app's data folder, never synced. Notes are chunked by heading section; a note is embedded again only when its content hash changes (after a save or a sync); a new model rebuilds it. Canvases, images, assets and the inbox are left out. Texts are embedded one at a time, so a vector never depends on what it was embedded with.
+- A note's score is its best section across its own sections and its direct children's (links hierarchy); a child that matches better than its parent ranks above it. Below 0.3 similarity a suggestion is a "weak match"; when all are weak, New standalone note is highlighted. Each shows its place in the hierarchy.
+- Each filing choice is logged in the app's data folder (rough note vector, chosen note, action) for later re-ranking.
+- The macOS release is Apple Silicon only: there is no prebuilt ONNX Runtime to link for Intel Macs.
+
+### 5.5 Share to Noetic (Android)
+- The app is a share target for plain text. MainActivity queues shared text (at launch or while running) and the page takes it once the open workspace is known, making a pending rough note for each and opening the inbox.
+- `scripts/patch-android-manifest.mjs` adds the share intent filter after `tauri android init`, as it does for the background job.

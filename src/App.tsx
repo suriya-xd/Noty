@@ -28,6 +28,12 @@ import {
 } from "./utils/syncStatus";
 import type { SyncProblem, SyncReason } from "./utils/syncStatus";
 import { isAssetPath, withoutAssets } from "./utils/assets";
+import { formatRoughContent, newRoughNote, parseRoughNote, serializeRoughNote } from "./utils/roughNotes";
+import type { FilingChoice, FilingIO, RoughNote } from "./utils/roughNotes";
+import { suggestionsFrom } from "./utils/roughSuggestions";
+import type { SuggestionResult } from "./utils/roughSuggestions";
+import { buildNoteHierarchy } from "./utils/noteHierarchy";
+import type { RoughNotesRequest } from "./components/roughnotes/RoughNotesScreen";
 
 // Only what every start needs is in the first script. A device uses one of the two layouts, and
 // the dialogs are fetched the first time each is opened (see `useOpenedOnce`).
@@ -47,6 +53,9 @@ const ImagePreviewModal = lazy(() =>
   import("./components/ImagePreviewModal").then((m) => ({ default: m.ImagePreviewModal }))
 );
 const AssetsModal = lazy(() => import("./components/AssetsModal").then((m) => ({ default: m.AssetsModal })));
+const RoughNotesScreen = lazy(() =>
+  import("./components/roughnotes/RoughNotesScreen").then((m) => ({ default: m.RoughNotesScreen }))
+);
 const MobileShell = lazy(() => import("./components/mobile/MobileShell").then((m) => ({ default: m.MobileShell })));
 const MobileConflictView = lazy(() =>
   import("./components/mobile/MobileConflictView").then((m) => ({ default: m.MobileConflictView }))
@@ -124,6 +133,9 @@ export default function App() {
   const [isAccountSettingsOpen, setIsAccountSettingsOpen] = useState<boolean>(false);
   const [isAssetsOpen, setIsAssetsOpen] = useState<boolean>(false);
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState<boolean>(false);
+  /** Rough notes in the open workspace's inbox (local only, never synced). */
+  const [roughNotes, setRoughNotes] = useState<RoughNote[]>([]);
+  const [roughRequest, setRoughRequest] = useState<RoughNotesRequest | null>(null);
 
   // Toast helper
   const showToast = (text: string, type: "success" | "error" | "info" = "info") => {
@@ -204,6 +216,118 @@ export default function App() {
       console.error("Failed to list vault files:", err);
     }
   }, [vaultPath, activeFilePath]);
+
+  // Rough notes: each workspace has its own inbox, read again whenever something may have changed it.
+  const roughWorkspace = status?.branch ?? "";
+  const refreshRoughNotes = useCallback(async () => {
+    try {
+      const list = await NoeticBridge.listRoughNotes(vaultPath, roughWorkspace);
+      setRoughNotes(list.map((f) => parseRoughNote(f.path, f.content, f.modified_ms)));
+    } catch (err) {
+      console.error("Failed to read the rough notes inbox:", err);
+    }
+  }, [vaultPath, roughWorkspace]);
+  const refreshRoughNotesRef = useRef(refreshRoughNotes);
+  refreshRoughNotesRef.current = refreshRoughNotes;
+  useEffect(() => {
+    void refreshRoughNotes();
+  }, [refreshRoughNotes]);
+
+  // Suggestions for filing come from an embedding model in the app (not in a plain browser). Its
+  // index is brought up to date after saves and syncs, so filing finds it ready.
+  const [suggestionsOn, setSuggestionsOn] = useState(false);
+  useEffect(() => {
+    void NoeticBridge.suggestionsAvailable().then(setSuggestionsOn);
+  }, []);
+  const indexTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshNoteIndex = useCallback(
+    (delayMs = 0) => {
+      if (!suggestionsOn) return;
+      if (indexTimerRef.current) clearTimeout(indexTimerRef.current);
+      indexTimerRef.current = setTimeout(() => {
+        void NoeticBridge.refreshNoteIndex(vaultPath, roughWorkspace).catch((err) => console.warn("Suggestions index:", err));
+      }, delayMs);
+    },
+    [suggestionsOn, vaultPath, roughWorkspace]
+  );
+  const refreshNoteIndexRef = useRef(refreshNoteIndex);
+  refreshNoteIndexRef.current = refreshNoteIndex;
+  useEffect(() => refreshNoteIndex(3000), [refreshNoteIndex]);
+
+  const suggestNotes = useCallback(
+    async (text: string, onProgress: (p: { done: number; total: number }) => void): Promise<SuggestionResult> => {
+      const poll = setInterval(() => {
+        void NoeticBridge.indexProgress()
+          .then((p) => p && onProgress(p))
+          .catch(() => {});
+      }, 400);
+      try {
+        const scores = await NoeticBridge.scoreNotes(vaultPath, roughWorkspace, formatRoughContent(text));
+        const notes = filesRef.current.filter((f) => !f.is_directory && /\.(md|canvas)$/.test(f.path)).map((f) => f.path);
+        const { children } = buildNoteHierarchy(notes, (p) => backlinksGraph.getForwardLinks(p).map((t) => t.target));
+        return { suggestions: suggestionsFrom(new Map(scores.map((s) => [s.path, s.score])), children) };
+      } finally {
+        clearInterval(poll);
+      }
+    },
+    [vaultPath, roughWorkspace]
+  );
+
+  const logFilingChoice = useCallback(
+    (text: string, choice: FilingChoice) => {
+      if (!suggestionsOn) return;
+      const chosen = choice.action === "append" ? choice.target : choice.action === "link" ? choice.parent : "";
+      void NoeticBridge.logFilingChoice(roughWorkspace, formatRoughContent(text), chosen, choice.action).catch(() => {});
+    },
+    [suggestionsOn, roughWorkspace]
+  );
+
+  const roughIO = useMemo<FilingIO>(
+    () => ({
+      read: (p) => NoeticBridge.readFileContent(`${vaultPath}/${p}`).catch(() => null),
+      write: (p, text) => NoeticBridge.writeFileContent(`${vaultPath}/${p}`, text),
+      remove: (p) => NoeticBridge.deleteFile(vaultPath, p),
+    }),
+    [vaultPath]
+  );
+
+  // "Share to Noetic" (Android): text shared from another app waits in MainActivity.kt until the
+  // page takes it, once the open workspace is known. Each share becomes a pending rough note.
+  const statusLoaded = status !== null;
+  useEffect(() => {
+    const bridge = (window as unknown as { NoeticAndroid?: { takeSharedText?: () => string } }).NoeticAndroid;
+    if (!statusLoaded || !bridge?.takeSharedText) return;
+    const take = async () => {
+      let texts: string[] = [];
+      try {
+        texts = JSON.parse(bridge.takeSharedText!() || "[]");
+      } catch {
+        return;
+      }
+      if (texts.length === 0) return;
+      try {
+        const start = Date.now();
+        for (const [i, text] of texts.entries()) {
+          const note = newRoughNote(roughWorkspace, new Date(start + i), text);
+          await roughIO.write(note.path, serializeRoughNote(note));
+        }
+        await refreshRoughNotes();
+        setRoughRequest({ view: "inbox" });
+        showToast(texts.length === 1 ? "Shared text added to your inbox." : `${texts.length} shared texts added to your inbox.`, "success");
+      } catch (err) {
+        showToast(`Couldn't keep the shared text: ${err instanceof Error ? err.message : String(err)}`, "error");
+      }
+    };
+    void take();
+    const onVisible = () => !document.hidden && void take();
+    window.addEventListener("noetic-shared-text", take);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("noetic-shared-text", take);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusLoaded, roughWorkspace, roughIO, refreshRoughNotes]);
 
   // 3. Initialize vault on startup
   useEffect(() => {
@@ -330,6 +454,8 @@ export default function App() {
       // A note left open is committed and uploaded after 5 minutes without typing.
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
       idleTimerRef.current = setTimeout(() => void autoSyncRef.current("idle"), IDLE_SYNC_MS);
+      // The saved note is embedded again for suggestions once typing pauses.
+      refreshNoteIndexRef.current(5000);
       // Refresh the status so the unsaved indicator (`•`) shows right away
       await refreshStatus();
     } catch (err) {
@@ -419,6 +545,9 @@ export default function App() {
         showToast(msg, "error");
       }
     } finally {
+      // A sync deletes filed rough notes whose changes it uploaded, and may bring in notes to embed.
+      void refreshRoughNotesRef.current();
+      refreshNoteIndexRef.current(1000);
       syncingRef.current = false;
       lastSyncAtRef.current = Date.now();
       if (manual) setIsLoading(false);
@@ -768,6 +897,9 @@ export default function App() {
               onOpenOnboarding={() => setIsOnboardingOpen(true)}
               onOpenAccountSettings={() => setIsAccountSettingsOpen(true)}
               onOpenAssets={() => setIsAssetsOpen(true)}
+              onNewRoughNote={() => setRoughRequest({ view: "capture" })}
+              onOpenInbox={() => setRoughRequest({ view: "inbox" })}
+              inboxCount={roughNotes.filter((n) => n.status === "pending").length}
               onSimulateState={handleSimulateState}
               onRefreshFiles={async () => {
                 await refreshFiles(vaultPath);
@@ -811,6 +943,9 @@ export default function App() {
               onOpenConflicts={() => handleOpenConflicts()}
               onOpenWorkspaces={() => setIsWorkspaceOpen(true)}
               onOpenOnboarding={() => setIsOnboardingOpen(true)}
+              onNewRoughNote={() => setRoughRequest({ view: "capture" })}
+              onOpenInbox={() => setRoughRequest({ view: "inbox" })}
+              inboxCount={roughNotes.filter((n) => n.status === "pending").length}
               onSimulateState={handleSimulateState}
               onGoToDashboard={() => {
                 setActiveFilePath(null);
@@ -961,6 +1096,27 @@ export default function App() {
               vaultPath={vaultPath}
               isConnected={!!status?.remote_url}
               onSwitched={handleWorkspaceSwitched}
+            />
+          </Suspense>
+        ) : null}
+
+        {/* Rough notes: capture, inbox and filing */}
+        {roughRequest ? (
+          <Suspense fallback={null}>
+            <RoughNotesScreen
+              request={roughRequest}
+              workspace={roughWorkspace}
+              notes={roughNotes}
+              files={notesOnly}
+              isMobile={isMobile}
+              io={roughIO}
+              onClose={() => setRoughRequest(null)}
+              runChange={(change) => withNotesOnDisk(true, change)}
+              onInboxChanged={refreshRoughNotes}
+              onOpenNote={(path) => void handleSelectFile(path)}
+              showToast={showToast}
+              suggest={suggestionsOn ? suggestNotes : undefined}
+              onFiled={logFilingChoice}
             />
           </Suspense>
         ) : null}

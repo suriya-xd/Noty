@@ -16,9 +16,11 @@ jobs:
           - platform: "windows-latest"
             target: "x86_64-pc-windows-msvc"
             args: ""
+          # Apple Silicon only: ONNX Runtime, which rough note suggestions use, has no prebuilt
+          # library for Intel Macs, so a universal build can't link it.
           - platform: "macos-latest"
             target: "aarch64-apple-darwin"
-            args: "--target universal-apple-darwin"
+            args: "--target aarch64-apple-darwin"
           - platform: "ubuntu-22.04"
             target: "x86_64-unknown-linux-gnu"
             args: ""
@@ -56,6 +58,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
+
+      # The embedding model for rough note suggestions, built into the app (src-tauri/src/embeddings.rs).
+      - name: Fetch the suggestions model
+        run: node scripts/fetch-model.mjs
 
       - name: Publish Desktop Binary to GitHub Release
         uses: tauri-apps/tauri-action@v0
@@ -104,12 +110,20 @@ jobs:
       - name: Install npm dependencies
         run: npm ci --legacy-peer-deps
 
+      # The embedding model for rough note suggestions, built into the app (src-tauri/src/embeddings.rs).
+      - name: Fetch the suggestions model
+        run: node scripts/fetch-model.mjs
+
       - name: Initialize Tauri Android project
         run: npx tauri android init --ci
 
       # Registers the background upload job (SyncJobService.kt), which init leaves out.
       - name: Register the app's Android services
         run: node scripts/patch-android-manifest.mjs
+
+      # ONNX Runtime's Android library, which rough note suggestions load (jniLibs).
+      - name: Add ONNX Runtime for Android
+        run: node scripts/fetch-onnxruntime-android.mjs arm64-v8a
 
       - name: Build Android APK
         run: npx tauri android build --apk --target aarch64-linux-android

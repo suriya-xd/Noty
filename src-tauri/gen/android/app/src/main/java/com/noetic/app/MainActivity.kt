@@ -2,6 +2,7 @@ package com.noetic.app
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.util.Base64
 import android.view.View
@@ -11,15 +12,51 @@ import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONArray
 
 // Kept in the repository on purpose: `tauri android init` only creates this file when it is
 // missing, so this version is used instead of Tauri's template (which is the same minus the
 // keyboard handling below).
 class MainActivity : TauriActivity() {
+  private var webView: WebView? = null
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     makeRoomForKeyboard()
+    // Opened from another app's share sheet: the page picks the text up once it has started.
+    takeSharedText(intent)
+  }
+
+  /** "Share to Noetic" while the app is already running (the activity is single-task). */
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    if (takeSharedText(intent)) {
+      webView?.post { webView?.evaluateJavascript("window.dispatchEvent(new Event('noetic-shared-text'))", null) }
+    }
+  }
+
+  /**
+   * Text shared from another app is queued here until the page takes it
+   * (`window.NoeticAndroid.takeSharedText()`), which makes each one a rough note in the open
+   * workspace's inbox. The page may not be running yet when the share arrives, so it isn't pushed.
+   */
+  private fun takeSharedText(received: Intent?): Boolean {
+    val intent = received ?: return false
+    if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("text/") != true) return false
+    val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+    val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
+    // Taken once: a later rotation recreates the activity with the same intent.
+    intent.action = null
+    val shared = when {
+      text.isNullOrBlank() -> subject
+      subject.isNullOrBlank() || text.contains(subject) -> text
+      else -> "$subject\n\n$text"
+    }
+    if (shared.isNullOrBlank()) return false
+    synchronized(SHARED) { SHARED.add(shared) }
+    return true
   }
 
   /**
@@ -37,10 +74,23 @@ class MainActivity : TauriActivity() {
    * never granted), so the page asks the app instead: `window.NoeticAndroid.readClipboardImage()`.
    */
   override fun onWebViewCreate(webView: WebView) {
+    this.webView = webView
     webView.addJavascriptInterface(ClipboardBridge(applicationContext), "NoeticAndroid")
   }
 
+  companion object {
+    /** Shared text waiting for the page. */
+    private val SHARED = mutableListOf<String>()
+  }
+
   private class ClipboardBridge(private val context: Context) {
+    /** Text shared to the app since the page last asked, as a JSON list of strings; taken once. */
+    @JavascriptInterface
+    fun takeSharedText(): String {
+      val texts = synchronized(SHARED) { SHARED.toList().also { SHARED.clear() } }
+      return JSONArray(texts).toString()
+    }
+
     /**
      * The image at the top of the clipboard as "mime/type;base64data", or "" when there is none.
      * Copied images are on the clipboard as a link to the image (a content:// address), which is
@@ -69,8 +119,8 @@ class MainActivity : TauriActivity() {
       }
     }
 
-    companion object {
-      private const val MAX_BYTES = 40 * 1024 * 1024
+    private companion object {
+      const val MAX_BYTES = 40 * 1024 * 1024
     }
   }
 

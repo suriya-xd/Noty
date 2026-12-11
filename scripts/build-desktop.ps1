@@ -5,6 +5,7 @@ Write-Host ">>> Building Noetic Desktop Production Release..." -ForegroundColor 
 
 # 1. Build frontend bundle
 Write-Host ">>> Building frontend with Vite..." -ForegroundColor Cyan
+node scripts/fetch-model.mjs
 npm run build
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[!] Frontend build failed." -ForegroundColor Red

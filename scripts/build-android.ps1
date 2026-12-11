@@ -30,6 +30,8 @@ Write-Host "Using NDK_HOME:     $env:NDK_HOME" -ForegroundColor Gray
 
 # 2. Build frontend bundle
 Write-Host "`n>>> Building frontend with Vite..." -ForegroundColor Cyan
+node scripts/fetch-model.mjs
+node scripts/fetch-onnxruntime-android.mjs
 npm run build
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[!] Frontend build failed." -ForegroundColor Red

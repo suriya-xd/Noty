@@ -2,6 +2,7 @@
 // Tauri 2 expects camelCase by default, so every command pins `rename_all = "snake_case"`.
 // Commands marked `async` do network I/O and run off the main thread, so a slow or stuck
 // connection can't freeze the UI (on Android that would be an "app not responding" dialog).
+pub mod embeddings;
 pub mod fs_engine;
 pub mod git_engine;
 pub mod merge;
@@ -9,6 +10,7 @@ pub mod merge;
 mod background;
 pub mod github_auth;
 pub mod models;
+pub mod rough_notes;
 
 use github_auth::{DeviceCodeResponse, DeviceTokenResponse};
 use models::{
@@ -139,6 +141,68 @@ fn write_file_content(vault: Vault, full_path: String, content: String) -> Resul
     fs_engine::write_file_content(&open_vault(&vault)?, &full_path, &content)
 }
 
+/// The rough notes in a workspace's inbox (src/rough_notes.rs).
+#[tauri::command(async, rename_all = "snake_case")]
+fn list_rough_notes(vault: Vault, vault_path: String, workspace: String) -> Result<Vec<rough_notes::RoughNoteFile>, String> {
+    rough_notes::list(std::path::Path::new(opened(&vault, &vault_path)?), &workspace)
+}
+
+/// The app's own data folder: the suggestions index and filing log live here, never in the notes.
+fn data_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    use tauri::Manager;
+    app.path().app_data_dir().map_err(|e| format!("The app's data folder can't be found: {}", e))
+}
+
+#[derive(serde::Serialize)]
+struct NoteScore {
+    path: String,
+    score: f32,
+}
+
+/// Each note's best-matching section for a rough note, after bringing the index up to date.
+#[tauri::command(async, rename_all = "snake_case")]
+fn score_notes(app: tauri::AppHandle, vault: Vault, vault_path: String, workspace: String, text: String) -> Result<Vec<NoteScore>, String> {
+    let root = std::path::PathBuf::from(opened(&vault, &vault_path)?);
+    let data = data_dir(&app)?;
+    embeddings::refresh(&root, &workspace, &data, true)?;
+    Ok(embeddings::score(&workspace, &data, &text)?
+        .into_iter()
+        .map(|(path, score)| NoteScore { path, score })
+        .collect())
+}
+
+/// Embeds notes that changed since the last time (after a save or a sync). Returns at once if an
+/// update is already running.
+#[tauri::command(async, rename_all = "snake_case")]
+fn refresh_note_index(app: tauri::AppHandle, vault: Vault, vault_path: String, workspace: String) -> Result<(), String> {
+    if !embeddings::available() {
+        return Ok(());
+    }
+    let root = std::path::PathBuf::from(opened(&vault, &vault_path)?);
+    embeddings::refresh(&root, &workspace, &data_dir(&app)?, false)
+}
+
+#[derive(serde::Serialize)]
+struct IndexProgress {
+    done: usize,
+    total: usize,
+}
+
+#[tauri::command(rename_all = "snake_case")]
+fn index_progress() -> Option<IndexProgress> {
+    embeddings::progress().map(|(done, total)| IndexProgress { done, total })
+}
+
+#[tauri::command(rename_all = "snake_case")]
+fn suggestions_available() -> bool {
+    embeddings::available()
+}
+
+#[tauri::command(async, rename_all = "snake_case")]
+fn log_filing_choice(app: tauri::AppHandle, workspace: String, text: String, chosen: String, action: String) -> Result<(), String> {
+    embeddings::log_choice(&workspace, &data_dir(&app)?, &text, &chosen, &action)
+}
+
 #[tauri::command(rename_all = "snake_case")]
 fn create_file(vault: Vault, vault_path: String, rel_path: String) -> Result<(), String> {
     fs_engine::create_file(opened(&vault, &vault_path)?, &rel_path)
@@ -183,6 +247,7 @@ fn default_vault_dir(_app: &tauri::AppHandle) -> Option<String> {
 fn init_or_open_vault(app: tauri::AppHandle, vault: Vault) -> Result<VaultInfo, String> {
     use tauri::Manager;
     let info = fs_engine::init_or_open_vault(default_vault_dir(&app))?;
+    rough_notes::ensure_excluded(std::path::Path::new(&info.path))?;
     // Let the webview load files from the notes folder (and only there) through the asset
     // protocol, so images saved as `assets/x.png` are shown from this device's copy. The folder
     // isn't known until now (it is inside the app's storage on phones), so the static scope in
@@ -344,6 +409,12 @@ pub fn run() {
             create_workspace,
             switch_workspace,
             list_vault_files,
+            list_rough_notes,
+            score_notes,
+            refresh_note_index,
+            index_progress,
+            suggestions_available,
+            log_filing_choice,
             read_file_content,
             write_file_content,
             create_file,

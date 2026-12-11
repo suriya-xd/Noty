@@ -10,7 +10,8 @@
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
     "desktop:build": "powershell -ExecutionPolicy Bypass -File ./scripts/build-desktop.ps1",
-    "android:init": "tauri android init && node scripts/patch-android-manifest.mjs",
+    "android:init": "tauri android init && node scripts/patch-android-manifest.mjs && node scripts/fetch-onnxruntime-android.mjs",
+    "fetch:model": "node scripts/fetch-model.mjs",
     "android:dev": "tauri android dev",
     "android:build": "powershell -ExecutionPolicy Bypass -File ./scripts/build-android.ps1",
     "setup:desktop": "powershell -ExecutionPolicy Bypass -File ./scripts/setup-desktop.ps1",
@@ -28,7 +29,8 @@
     "test:images": "npx tsx ./scripts/test-image-upload.ts",
     "test:auth": "npx tsx ./scripts/test-device-flow.ts",
     "test:sync": "npx tsx ./scripts/test-sync-status.ts",
-    "test:workspaces": "npx tsx ./scripts/test-workspaces.ts"
+    "test:workspaces": "npx tsx ./scripts/test-workspaces.ts",
+    "test:rough": "npx tsx ./scripts/test-rough-notes.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
