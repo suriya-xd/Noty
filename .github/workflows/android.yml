@@ -62,12 +62,20 @@ jobs:
       - name: Install npm dependencies
         run: npm ci --legacy-peer-deps
 
+      # The embedding model for rough note suggestions, built into the app (src-tauri/src/embeddings.rs).
+      - name: Fetch the suggestions model
+        run: node scripts/fetch-model.mjs
+
       - name: Initialize Tauri Android project
         run: npx tauri android init --ci
 
       # Registers the background upload job (SyncJobService.kt), which init leaves out.
       - name: Register the app's Android services
         run: node scripts/patch-android-manifest.mjs
+
+      # ONNX Runtime's Android library, which rough note suggestions load (jniLibs).
+      - name: Add ONNX Runtime for Android
+        run: node scripts/fetch-onnxruntime-android.mjs arm64-v8a
 
       - name: Build Android APK (Debug / Installable)
         run: npx tauri android build --apk --debug --target aarch64

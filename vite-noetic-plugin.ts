@@ -115,6 +115,7 @@ export function noeticPlugin(): Plugin {
                 } catch {}
               }
 
+              ensureInboxExcluded(vaultPath);
               let remoteUrl: string | null = null;
               try {
                 const { stdout: rUrl } = await execAsync("git remote get-url origin", { cwd: vaultPath });
@@ -127,6 +128,11 @@ export function noeticPlugin(): Plugin {
                 is_git_repo: true,
                 remote_url: remoteUrl,
               });
+              break;
+            }
+
+            case "list_rough_notes": {
+              sendJson(listRoughNotes(vaultPath, String(body.workspace ?? "")));
               break;
             }
 
@@ -338,6 +344,7 @@ export function noeticPlugin(): Plugin {
               for (const w of await otherWorkspacesWaiting(vaultPath, branch)) {
                 if (w.ready) await git(["push", "origin", w.name], vaultPath).catch(() => {});
               }
+              await cleanUpRoughNotes(vaultPath, branch);
               const conflicts = await conflictFiles(vaultPath, branch);
               sendJson({
                 success: true,
@@ -594,6 +601,7 @@ export function noeticPlugin(): Plugin {
               } catch {}
               await git(["remote", hasOrigin ? "set-url" : "add", "origin", safeRemoteUrl(remoteUrl)], targetPath);
 
+              ensureInboxExcluded(targetPath);
               if (userName) await git(["config", "user.name", String(userName)], targetPath);
               if (userEmail) await git(["config", "user.email", String(userEmail)], targetPath);
               if (token) await git(["config", "noetic.token", String(token)], targetPath);
@@ -984,11 +992,13 @@ async function saveBeforeLeaving(cwd: string, workspace: string): Promise<void> 
   for (const p of Object.keys(held)) held[p].local = readDisk(cwd, p);
   saveHeld(cwd, safeBranch(workspace), held);
   const status = await getGitStatus(cwd);
-  if (status.dirty_count === 0) return;
-  await commitAll(cwd, `Saved before leaving workspace: ${new Date().toISOString()}`);
-  try {
-    await git(["push", "-u", "origin", safeBranch(workspace)], cwd);
-  } catch {}
+  if (status.dirty_count > 0) {
+    await commitAll(cwd, `Saved before leaving workspace: ${new Date().toISOString()}`);
+    try {
+      await git(["push", "-u", "origin", safeBranch(workspace)], cwd);
+    } catch {}
+  }
+  await cleanUpRoughNotes(cwd, workspace);
 }
 
 function hasNotes(dir: string): boolean {
@@ -1140,4 +1150,104 @@ async function getGitStatus(vaultPath: string) {
     files: fileStatuses,
     last_synced_at: new Date().toLocaleTimeString(),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Rough notes (src-tauri/src/rough_notes.rs): a local inbox per workspace that never syncs.
+// ---------------------------------------------------------------------------
+
+const INBOX_DIR = ".noetic/inbox";
+const INBOX_EXCLUDE = "/.noetic/inbox/";
+
+/** Same as `inbox_folder` in rough_notes.rs and `inboxFolder` in src/utils/roughNotes.ts. */
+function inboxFolder(workspace: string): string {
+  const cleaned = workspace.replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+|\.+$/g, "");
+  return cleaned || "_local";
+}
+
+function ensureInboxExcluded(cwd: string): void {
+  const gitDir = path.join(cwd, ".git");
+  if (!fs.existsSync(gitDir)) return;
+  const file = path.join(gitDir, "info", "exclude");
+  let text = "";
+  try {
+    text = fs.readFileSync(file, "utf-8");
+  } catch {}
+  if (text.split(/\r?\n/).some((l) => l.trim() === INBOX_EXCLUDE)) return;
+  if (text && !text.endsWith("\n")) text += "\n";
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${text}# Noetic: rough notes stay on this device\n${INBOX_EXCLUDE}\n`);
+}
+
+function listRoughNotes(cwd: string, workspace: string) {
+  ensureInboxExcluded(cwd);
+  const dir = path.join(cwd, INBOX_DIR, inboxFolder(workspace));
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((n) => n.endsWith(".md"))
+    .sort()
+    .map((n) => {
+      const full = path.join(dir, n);
+      return {
+        path: path.relative(cwd, full).split(path.sep).join("/"),
+        content: fs.readFileSync(full, "utf-8"),
+        modified_ms: Math.round(fs.statSync(full).mtimeMs),
+      };
+    });
+}
+
+function roughFields(text: string): { fields: [string, string][]; body: string } | null {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
+  if (!m) return null;
+  const fields = m[1]
+    .split(/\r?\n/)
+    .map((l) => l.indexOf(":") >= 0 ? ([l.slice(0, l.indexOf(":")).trim(), l.slice(l.indexOf(":") + 1).trim()] as [string, string]) : null)
+    .filter((f): f is [string, string] => f !== null);
+  return { fields, body: text.slice(m[0].length) };
+}
+
+/** After a sync: deletes filed rough notes whose changes are in the cloud as they are here. */
+async function cleanUpRoughNotes(cwd: string, workspace: string): Promise<void> {
+  const held = loadHeld(cwd, safeBranch(workspace));
+  const blob = async (ref: string, p: string) => (await git(["rev-parse", "--verify", "-q", `${ref}:${p}`], cwd).catch(() => ({ stdout: "" }))).stdout.trim();
+  for (const note of listRoughNotes(cwd, workspace)) {
+    const parsed = roughFields(note.content);
+    if (!parsed) continue;
+    const get = (k: string) => parsed.fields.find(([key]) => key === k)?.[1];
+    if (get("status") !== "filed") continue;
+    let changed: string[] = [];
+    try {
+      changed = JSON.parse(get("changed") ?? "[]");
+    } catch {}
+    let missing = false;
+    let uploaded = changed.length > 0;
+    for (const p of changed) {
+      let rel: string;
+      try {
+        rel = vaultRelative(cwd, p);
+      } catch {
+        missing = true;
+        continue;
+      }
+      if (!fs.existsSync(path.join(cwd, rel))) {
+        missing = true;
+        continue;
+      }
+      const { stdout } = await git(["status", "--porcelain", "--", rel], cwd);
+      const head = await blob("HEAD", rel);
+      if (held[rel] || stdout.trim() || !head || head !== (await blob(`origin/${safeBranch(workspace)}`, rel))) uploaded = false;
+    }
+    const full = path.join(cwd, note.path);
+    if (!missing && uploaded) {
+      fs.rmSync(full, { force: true });
+      continue;
+    }
+    const flag = missing ? "missing" : undefined;
+    if (get("flag") !== flag) {
+      const fields = parsed.fields.filter(([k]) => k !== "flag");
+      if (flag) fields.push(["flag", flag]);
+      fs.writeFileSync(full, `---\n${fields.map(([k, v]) => `${k}: ${v}`).join("\n")}\n---\n${parsed.body}`);
+    }
+  }
 }

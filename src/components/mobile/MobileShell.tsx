@@ -21,6 +21,7 @@ import {
   FolderPlus,
   Layers,
   Home,
+  Inbox as InboxIcon,
   Image as ImageIcon,
   LayoutDashboard,
   LayoutGrid,
@@ -131,6 +132,12 @@ interface MobileShellProps {
   onOpenAccountSettings: () => void;
   /** Opens the uploaded files (the assets folder), which is kept out of the notes list. */
   onOpenAssets?: () => void;
+  /** Opens a blank rough note. */
+  onNewRoughNote: () => void;
+  /** Opens the rough notes inbox. */
+  onOpenInbox: () => void;
+  /** Rough notes waiting to be filed. */
+  inboxCount: number;
   onSimulateState?: (state: string) => void;
   onRefreshFiles?: () => Promise<void>;
   onPreviewImage?: (src: string, alt?: string, title?: string) => void;
@@ -333,6 +340,9 @@ export const MobileShell: FC<MobileShellProps> = ({
   onOpenOnboarding,
   onOpenAccountSettings,
   onOpenAssets,
+  onNewRoughNote,
+  onOpenInbox,
+  inboxCount,
   onSimulateState,
   onRefreshFiles,
   onPreviewImage,
@@ -818,7 +828,7 @@ export const MobileShell: FC<MobileShellProps> = ({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-8 space-y-6">
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-24 space-y-6">
         {/* Workspace at a glance */}
         <section aria-label="Workspace summary" className="grid grid-cols-3 gap-2.5">
           {[
@@ -1145,7 +1155,7 @@ export const MobileShell: FC<MobileShellProps> = ({
           <h1 className="font-headline text-[22px] font-semibold text-[#f0f6fc]">Sync</h1>
         </div>
       </header>
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-8 space-y-6">
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-24 space-y-6">
         <section className="rounded-2xl bg-[#161b22] border border-[#21262d] p-5">
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${tone.iconWrap}`}>
             <sync.icon className="w-6 h-6" />
@@ -1452,6 +1462,17 @@ export const MobileShell: FC<MobileShellProps> = ({
         {tab === "dashboard" && dashboardTab}
         {tab === "notes" && notesTab}
         {tab === "sync" && syncTab}
+
+        {/* A rough note can be started from anywhere. */}
+        <button
+          type="button"
+          aria-label="New rough note"
+          onClick={onNewRoughNote}
+          className="absolute left-4 bottom-4 h-14 pl-4 pr-5 rounded-2xl bg-[#1c2128] border border-sky-500/40 text-sky-300 shadow-lg shadow-black/50 flex items-center gap-2 text-[15px] font-semibold active:scale-95 active:bg-[#21262d] transition-transform"
+        >
+          <Pencil className="w-5 h-5" />
+          Rough note
+        </button>
       </main>
 
       <nav aria-label="Primary" className="shrink-0 bg-[#161b22] border-t border-[#21262d] pb-safe">
@@ -1477,6 +1498,22 @@ export const MobileShell: FC<MobileShellProps> = ({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={onOpenInbox}
+            aria-label={`Inbox, ${inboxCount} to file`}
+            className="flex-1 flex flex-col items-center justify-center gap-1 text-[#8b949e] active:text-[#f0f6fc] transition-colors"
+          >
+            <span className="relative w-14 h-7 rounded-full flex items-center justify-center">
+              <InboxIcon className="w-5 h-5" />
+              {inboxCount > 0 && (
+                <span className="absolute -top-0.5 right-1.5 min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[10px] leading-4 font-semibold text-[#04121d] text-center">
+                  {inboxCount > 99 ? "99+" : inboxCount}
+                </span>
+              )}
+            </span>
+            <span className="text-[12px] font-medium">Inbox</span>
+          </button>
         </div>
       </nav>
 

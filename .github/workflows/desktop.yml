@@ -76,6 +76,10 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci --legacy-peer-deps
 
+      # The embedding model for rough note suggestions, built into the app (src-tauri/src/embeddings.rs).
+      - name: Fetch the suggestions model
+        run: node scripts/fetch-model.mjs
+
       - name: Build Desktop application with Tauri
         run: npx tauri build ${{ matrix.args }}
 

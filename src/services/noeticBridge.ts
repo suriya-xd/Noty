@@ -4,6 +4,7 @@ import {
   ConflictResolution,
   ConnectVaultInput,
   DeviceCodeResponse,
+  RoughNoteFile,
   DeviceTokenResponse,
   RepoStatusPayload,
   SyncResult,
@@ -188,6 +189,7 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown>): Promis
         });
       }
       for (const p of Object.keys(MOCK_FILES)) {
+        if (p.startsWith(".")) continue; // hidden, like the real listing (the rough notes inbox)
         entries.push({
           path: p,
           name: p.split("/").pop() || p,
@@ -201,6 +203,14 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown>): Promis
         return a.path.localeCompare(b.path);
       });
       return entries as unknown as T;
+    }
+
+    case "list_rough_notes": {
+      const prefix = `.noetic/inbox/${String(args.workspace || "") .replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+|\.+$/g, "") || "_local"}/`;
+      return Object.keys(MOCK_FILES)
+        .filter((k) => k.startsWith(prefix))
+        .sort()
+        .map((k) => ({ path: k, content: MOCK_FILES[k], modified_ms: Date.now() })) as unknown as T;
     }
 
     case "read_file_content": {
@@ -542,6 +552,36 @@ export const NoeticBridge = {
 
   listVaultFiles: (vaultPath: string): Promise<VaultEntry[]> => {
     return invokeTauri<VaultEntry[]>("list_vault_files", { vault_path: vaultPath });
+  },
+
+  /** The rough notes in a workspace's inbox (never synced; see src/utils/roughNotes.ts). */
+  listRoughNotes: (vaultPath: string, workspace: string): Promise<RoughNoteFile[]> => {
+    return invokeTauri<RoughNoteFile[]>("list_rough_notes", { vault_path: vaultPath, workspace });
+  },
+
+  /** Whether this build can suggest notes for rough notes (the app with its model). */
+  suggestionsAvailable: async (): Promise<boolean> => {
+    if (!isTauriEnvironment()) return false;
+    return invokeTauri<boolean>("suggestions_available").catch(() => false);
+  },
+
+  /** Each note's best-matching section for a rough note; brings the index up to date first. */
+  scoreNotes: (vaultPath: string, workspace: string, text: string): Promise<{ path: string; score: number }[]> => {
+    return invokeTauri("score_notes", { vault_path: vaultPath, workspace, text });
+  },
+
+  /** Embeds notes changed since last time, in the background. */
+  refreshNoteIndex: (vaultPath: string, workspace: string): Promise<void> => {
+    return invokeTauri<void>("refresh_note_index", { vault_path: vaultPath, workspace });
+  },
+
+  /** While the index is being built: how many notes of how many are done. */
+  indexProgress: (): Promise<{ done: number; total: number } | null> => {
+    return invokeTauri("index_progress");
+  },
+
+  logFilingChoice: (workspace: string, text: string, chosen: string, action: string): Promise<void> => {
+    return invokeTauri<void>("log_filing_choice", { workspace, text, chosen, action });
   },
 
   readFileContent: (fullPath: string): Promise<string> => {

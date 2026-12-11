@@ -84,6 +84,13 @@ export interface VaultEntry {
   modified_ms: number;
 }
 
+/** A rough note file in a workspace's inbox, as the backend lists it. */
+export interface RoughNoteFile {
+  path: string;
+  content: string;
+  modified_ms: number;
+}
+
 export interface VaultInfo {
   path: string;
   name: string;

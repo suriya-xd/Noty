@@ -434,6 +434,7 @@ pub fn sync_now(repo_path: &str, open_note: Option<&str>) -> Result<SyncResult, 
     // Commits made in other workspaces (offline, before switching) go up too. Updates for them are
     // only brought in when they are opened.
     upload_other_workspaces(&repo, &workspace);
+    clean_up_rough_notes(&repo, &workspace);
 
     let conflicts = conflict_files(&repo, &workspace);
     let message = if !conflicts.is_empty() {
@@ -1315,6 +1316,9 @@ pub fn connect_vault(
         }
     }
 
+    // Rough notes stay on this device (src/rough_notes.rs).
+    crate::rough_notes::ensure_excluded(p)?;
+
     // Setting up needs the network: the list of workspaces comes from this fetch.
     fetch_origin(&repo)?;
     ensure_storage_branch(&repo)?;
@@ -1438,12 +1442,39 @@ fn save_before_leaving(repo: &Repository, repo_path: &str, workspace: &str) -> R
         save_held(repo, workspace, &held)?;
     }
     let status = get_repo_status(repo_path)?;
-    if status.dirty_count == 0 {
-        return Ok(());
+    if status.dirty_count > 0 {
+        commit_all(repo, &format!("Saved before leaving workspace: {}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")))?;
+        let _ = push_workspace(repo, workspace);
     }
-    commit_all(repo, &format!("Saved before leaving workspace: {}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")))?;
-    let _ = push_workspace(repo, workspace);
+    clean_up_rough_notes(repo, workspace);
     Ok(())
+}
+
+/// After a sync or an upload: deletes the workspace's filed rough notes whose changes are in the
+/// cloud now, exactly as they are on this device, and none of them held as a conflict. The others
+/// wait for the next sync; one whose note was renamed or deleted first is flagged instead.
+fn clean_up_rough_notes(repo: &Repository, workspace: &str) {
+    let Some(root) = repo.workdir() else { return };
+    let held = load_held(repo, workspace);
+    let tree_of = |oid: Option<git2::Oid>| oid.and_then(|o| repo.find_commit(o).ok()).and_then(|c| c.tree().ok());
+    let cloud = tree_of(find_remote_tracking_branch(repo, workspace).1);
+    let head = tree_of(repo.head().ok().and_then(|h| h.target()));
+    let entry = |tree: &Option<git2::Tree>, p: &str| tree.as_ref().and_then(|t| t.get_path(Path::new(p)).ok()).map(|e| e.id());
+    crate::rough_notes::clean_up(root, workspace, |p| {
+        use crate::rough_notes::FiledState;
+        let on_disk = crate::fs_engine::resolve_in_vault(root, p).is_ok_and(|full| full.is_file());
+        if !on_disk {
+            return FiledState::Missing;
+        }
+        // Uploaded means: committed as it is on disk, and the cloud has that same version.
+        let committed = repo.status_file(Path::new(p)).is_ok_and(|s| s.is_empty());
+        let uploaded = committed && entry(&head, p).is_some() && entry(&head, p) == entry(&cloud, p);
+        if held.contains_key(p) || !uploaded {
+            FiledState::Waiting
+        } else {
+            FiledState::Uploaded
+        }
+    });
 }
 
 /// Puts a workspace's notes in the folder and makes it the open one. `force` replaces whatever
@@ -2027,5 +2058,84 @@ mod tests {
         for run in runs {
             assert!(run.join().unwrap().unwrap());
         }
+    }
+
+    /// Files a rough note the way the page does: writes the target note and marks the rough note.
+    fn file_rough_note(dir: &Path, workspace: &str, name: &str, changed: &[&str]) -> PathBuf {
+        let inbox = crate::rough_notes::inbox_dir(dir, workspace);
+        std::fs::create_dir_all(&inbox).unwrap();
+        let list = serde_json::to_string(changed).unwrap();
+        let note = inbox.join(name);
+        std::fs::write(&note, format!("---\nstatus: filed\nchanged: {}\n---\nidea\n", list)).unwrap();
+        note
+    }
+
+    #[test]
+    fn rough_notes_are_never_committed() {
+        let d = devices("rough-private");
+        let inbox = crate::rough_notes::inbox_dir(&d.mac, "Personal");
+        std::fs::create_dir_all(&inbox).unwrap();
+        std::fs::write(inbox.join("1.md"), "---\nstatus: pending\n---\nsecret\n").unwrap();
+        assert_eq!(get_repo_status(path(&d.mac)).unwrap().dirty_count, 0);
+        write(&d.mac, "a.md", "a2\n");
+        sync_now(path(&d.mac), None).unwrap();
+        let repo = Repository::open(&d.mac).unwrap();
+        let tree = repo.head().unwrap().peel_to_tree().unwrap();
+        assert!(tree.get_path(Path::new(".noetic/inbox")).is_err());
+        // The format file next to it still syncs.
+        assert!(tree.get_path(Path::new(FORMAT_PATH)).is_ok());
+        assert!(inbox.join("1.md").exists());
+    }
+
+    #[test]
+    fn a_filed_rough_note_goes_once_its_note_is_uploaded() {
+        let d = devices("rough-clean");
+        write(&d.mac, "Idea.md", "idea\n");
+        let note = file_rough_note(&d.mac, "Personal", "1.md", &["Idea.md"]);
+        // Not synced yet: kept.
+        clean_up_rough_notes(&Repository::open(&d.mac).unwrap(), "Personal");
+        assert!(note.exists());
+        sync_now(path(&d.mac), None).unwrap();
+        assert!(!note.exists());
+    }
+
+    #[test]
+    fn a_filed_rough_note_stays_while_its_note_is_held() {
+        let d = conflicted("rough-held");
+        let note = file_rough_note(&d.phone, "Personal", "1.md", &["a.md"]);
+        sync_now(path(&d.phone), None).unwrap();
+        assert!(note.exists());
+        resolve_conflicts(path(&d.phone), choose("a.md", "local", None)).unwrap();
+        sync_now(path(&d.phone), None).unwrap();
+        assert!(!note.exists());
+    }
+
+    #[test]
+    fn a_filed_rough_note_whose_note_was_renamed_is_flagged() {
+        let d = devices("rough-renamed");
+        write(&d.mac, "Idea.md", "idea\n");
+        let note = file_rough_note(&d.mac, "Personal", "1.md", &["Idea.md"]);
+        std::fs::rename(d.mac.join("Idea.md"), d.mac.join("Renamed.md")).unwrap();
+        sync_now(path(&d.mac), None).unwrap();
+        assert!(read(&d.mac, ".noetic/inbox/Personal/1.md").contains("flag: missing"));
+        assert!(note.exists());
+    }
+
+    #[test]
+    fn switching_workspace_clears_uploaded_rough_notes() {
+        let d = devices("rough-switch");
+        write(&d.mac, "Idea.md", "idea\n");
+        let note = file_rough_note(&d.mac, "Personal", "1.md", &["Idea.md"]);
+        create_workspace(path(&d.mac), "Work").unwrap();
+        assert!(!note.exists());
+    }
+
+    #[test]
+    fn the_background_upload_clears_uploaded_rough_notes() {
+        let d = devices("rough-background");
+        write(&d.mac, "Idea.md", "idea\n");
+        let note = file_rough_note(&d.mac, "Personal", "1.md", &["Idea.md"]);
+        upload_waiting(path(&d.mac), None).unwrap();
+        assert!(!note.exists());
     }
 }

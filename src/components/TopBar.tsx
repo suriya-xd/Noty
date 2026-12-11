@@ -3,6 +3,8 @@ import {
   Layers,
   Sparkles,
   ChevronDown,
+  Inbox,
+  PenLine,
 } from "lucide-react";
 import { describeSync } from "../utils/syncStatus";
 import type { SyncKind, SyncProblem } from "../utils/syncStatus";
@@ -37,6 +39,11 @@ interface TopBarProps {
   onOpenConflicts: () => void;
   onOpenWorkspaces: () => void;
   onOpenOnboarding: () => void;
+  /** Opens a blank rough note. */
+  onNewRoughNote: () => void;
+  onOpenInbox: () => void;
+  /** Rough notes waiting to be filed. */
+  inboxCount: number;
   onSimulateState?: (stateType: string) => void;
   onGoToDashboard?: () => void;
 }
@@ -49,6 +56,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenConflicts,
   onOpenWorkspaces,
   onOpenOnboarding,
+  onNewRoughNote,
+  onOpenInbox,
+  inboxCount,
   onSimulateState,
   onGoToDashboard,
 }) => {
@@ -117,8 +127,33 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
       </div>
 
-      {/* Right: state simulation and sign-in */}
+      {/* Right: rough notes, state simulation and sign-in */}
       <div className="flex-1 min-w-0 flex items-center justify-end gap-2">
+        <button
+          id="btn-rough-note"
+          type="button"
+          onClick={onNewRoughNote}
+          title="Jot something down now and file it later"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 text-xs font-medium text-sky-300 border border-sky-500/30 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+        >
+          <PenLine className="w-3.5 h-3.5" />
+          <span>Rough note</span>
+        </button>
+        <button
+          id="btn-inbox"
+          type="button"
+          onClick={onOpenInbox}
+          title="Inbox: rough notes waiting to be filed"
+          aria-label={`Inbox, ${inboxCount} to file`}
+          className="relative p-1.5 rounded-md text-zinc-300 hover:text-white hover:bg-[#30363d] transition-colors cursor-pointer shrink-0"
+        >
+          <Inbox className="w-4 h-4" />
+          {inboxCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[10px] leading-4 font-semibold text-[#04121d] text-center">
+              {inboxCount > 99 ? "99+" : inboxCount}
+            </span>
+          )}
+        </button>
         {/* Simulation testing menu: development builds only, and only when there is room for it */}
         {import.meta.env.DEV && onSimulateState && (
           <select

@@ -22,6 +22,10 @@ fi
 echo "Using ANDROID_HOME: ${ANDROID_HOME}"
 echo "Using NDK_HOME:     ${NDK_HOME}"
 
+echo ">>> Fetching the suggestions model and ONNX Runtime for Android..."
+node scripts/fetch-model.mjs
+node scripts/fetch-onnxruntime-android.mjs
+
 echo ">>> Building frontend..."
 npm run build
 
