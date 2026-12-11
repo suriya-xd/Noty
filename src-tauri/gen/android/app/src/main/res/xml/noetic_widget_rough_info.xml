@@ -2,6 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/noetic_rough_widget_description"
     android:initialLayout="@layout/noetic_widget_rough"
+    android:previewLayout="@layout/noetic_widget_rough"
     android:minWidth="110dp"
     android:minHeight="40dp"
     android:targetCellWidth="2"
