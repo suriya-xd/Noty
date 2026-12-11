@@ -185,10 +185,17 @@ fn start_engine() -> Result<Mutex<Engine>, String> {
     let builder = ort::init();
     let env = builder.with_name("noetic").build().map_err(|e| failed(&e))?;
     let threads = std::thread::available_parallelism().map_or(2, |n| n.get().clamp(1, 4));
-    let session = ort::session::Session::builder(&env)
+    let builder = ort::session::Session::builder(&env)
         .map_err(|e| failed(&e))?
         .with_intra_threads(threads)
-        .map_err(|e| failed(&e))?
+        .map_err(|e| failed(&e))?;
+    // Android: ONNX Runtime's Arm (KleidiAI) kernels use SME whenever the CPU reports it, and
+    // some devices report SME without being able to run it (the emulator on Apple M4 Macs),
+    // which kills the app with SIGILL. The model is small, so the plain kernels are fast enough.
+    #[cfg(target_os = "android")]
+    let builder = builder.with_config_entry("mlas.disable_kleidiai", "1").map_err(|e| failed(&e))?;
+    let mut builder = builder;
+    let session = builder
         .commit_from_memory(MODEL)
         .map_err(|e| failed(&e))?;
     let inputs = session.inputs().iter().map(|i| i.name().to_string()).collect();
