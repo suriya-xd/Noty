@@ -215,9 +215,9 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
 
   return (
     <div className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-in fade-in duration-100">
-      <div className="app-modal-panel w-full max-w-xl bg-[#161b22] border border-[#30363d] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div className="app-modal-panel w-full max-w-xl bg-leaf border border-rule-2 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
         {/* Modal Header */}
-        <div className="px-5 py-3.5 border-b border-[#21262d] flex items-center justify-between bg-[#0d1117]/60">
+        <div className="px-5 py-3.5 border-b border-rule flex items-center justify-between bg-page/60">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-7 h-7 shrink-0 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
               <ImageIcon className="w-4 h-4" />
@@ -226,14 +226,14 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1 text-zinc-400 hover:text-white rounded-md hover:bg-[#21262d] transition-colors cursor-pointer"
+            className="p-1 text-zinc-400 hover:text-white rounded-md hover:bg-rule transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center border-b border-[#21262d] px-3 sm:px-5 bg-[#0d1117]/30 text-xs overflow-x-auto no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
+        <div className="flex items-center border-b border-rule px-3 sm:px-5 bg-page/30 text-xs overflow-x-auto no-scrollbar [&>button]:whitespace-nowrap [&>button]:shrink-0">
           <button
             type="button"
             onClick={() => { setActiveTab("upload"); setErrorMessage(null); }}
@@ -305,7 +305,7 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
                   className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center text-center transition-all cursor-pointer ${
                     isDragOver
                       ? "border-purple-500 bg-purple-500/10"
-                      : "border-[#30363d] hover:border-purple-500/60 bg-[#0d1117]/40 hover:bg-[#161b22]"
+                      : "border-rule-2 hover:border-purple-500/60 bg-page/40 hover:bg-leaf"
                   }`}
                 >
                   <div className="w-12 h-12 rounded-full bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-3">
@@ -329,7 +329,7 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
                   <button
                     type="button"
                     onClick={handlePasteButton}
-                    className="h-11 rounded-xl border border-[#30363d] bg-[#0d1117]/60 hover:bg-[#21262d] active:bg-[#21262d] text-sm font-medium text-zinc-200 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="h-11 rounded-xl border border-rule-2 bg-page/60 hover:bg-rule active:bg-rule text-sm font-medium text-zinc-200 flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <ClipboardPaste className="w-4 h-4 text-purple-400" />
                     Paste image from clipboard
@@ -353,7 +353,7 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
                       const file = imageFromDataTransfer(ev.dataTransfer);
                       if (file) handleFileChange(file, true);
                     }}
-                    className="min-h-11 px-3 py-2.5 rounded-xl border border-dashed border-[#30363d] text-center text-[12px] text-zinc-500 outline-none focus:border-purple-500/70 focus:text-zinc-300 select-text"
+                    className="min-h-11 px-3 py-2.5 rounded-xl border border-dashed border-rule-2 text-center text-[12px] text-zinc-500 outline-none focus:border-purple-500/70 focus:text-zinc-300 select-text"
                   >
                     Or press Ctrl/⌘+V — on a phone, long-press here and choose Paste
                   </div>
@@ -363,7 +363,7 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
 
               {uploadPreview && (
                 <div className="flex flex-col gap-3">
-                  <div className="relative rounded-xl overflow-hidden border border-[#30363d] bg-[#0d1117] max-h-52 flex items-center justify-center p-2 group">
+                  <div className="relative rounded-xl overflow-hidden border border-rule-2 bg-page max-h-52 flex items-center justify-center p-2 group">
                     <img
                       src={uploadPreview}
                       alt="Upload preview"
@@ -394,7 +394,7 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
                       value={uploadAlt}
                       onChange={(e) => setUploadAlt(e.target.value)}
                       placeholder="e.g., Application Architecture Diagram"
-                      className="bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors"
+                      className="bg-page border border-rule-2 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors"
                     />
                   </div>
                 </div>
@@ -413,7 +413,7 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
                   value={vaultSearch}
                   onChange={(e) => setVaultSearch(e.target.value)}
                   placeholder="Filter images by name or path..."
-                  className="w-full bg-[#0d1117] border border-[#30363d] rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors"
+                  className="w-full bg-page border border-rule-2 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors"
                 />
               </div>
 
@@ -446,10 +446,10 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
                         className={`group relative rounded-xl border p-2 flex flex-col gap-1.5 transition-all text-left cursor-pointer ${
                           isSelected
                             ? "border-purple-500 bg-purple-500/10 ring-2 ring-purple-500/40"
-                            : "border-[#30363d] hover:border-zinc-500 bg-[#0d1117]/60 hover:bg-[#161b22]"
+                            : "border-rule-2 hover:border-zinc-500 bg-page/60 hover:bg-leaf"
                         }`}
                       >
-                        <div className="w-full h-24 rounded-lg bg-[#0d1117] overflow-hidden flex items-center justify-center relative">
+                        <div className="w-full h-24 rounded-lg bg-page overflow-hidden flex items-center justify-center relative">
                           <img
                             src={resolvedSrc}
                             alt={img.name}
@@ -475,14 +475,14 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
               )}
 
               {selectedVaultImage && (
-                <div className="flex flex-col gap-1.5 mt-2 pt-3 border-t border-[#21262d]">
+                <div className="flex flex-col gap-1.5 mt-2 pt-3 border-t border-rule">
                   <label className="text-zinc-300 font-medium">Alt Text / Caption (Optional)</label>
                   <input
                     type="text"
                     value={vaultAlt}
                     onChange={(e) => setVaultAlt(e.target.value)}
                     placeholder="e.g., Note diagram illustration"
-                    className="bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors"
+                    className="bg-page border border-rule-2 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors"
                   />
                 </div>
               )}
@@ -504,7 +504,7 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
                       setUrlPreviewValid(null);
                     }}
                     placeholder="https://example.com/images/architecture.png"
-                    className="w-full bg-[#0d1117] border border-[#30363d] rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors font-mono"
+                    className="w-full bg-page border border-rule-2 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors font-mono"
                   />
                 </div>
               </div>
@@ -516,14 +516,14 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
                   value={urlAlt}
                   onChange={(e) => setUrlAlt(e.target.value)}
                   placeholder="e.g., Cloud Architecture Overview"
-                  className="bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors"
+                  className="bg-page border border-rule-2 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors"
                 />
               </div>
 
               {imageUrl.trim() && (
                 <div className="flex flex-col gap-1.5">
                   <span className="text-[11px] text-zinc-400 font-medium">Preview</span>
-                  <div className="rounded-xl border border-[#30363d] bg-[#0d1117] p-2 flex items-center justify-center max-h-48 overflow-hidden">
+                  <div className="rounded-xl border border-rule-2 bg-page p-2 flex items-center justify-center max-h-48 overflow-hidden">
                     <img
                       src={imageUrl}
                       alt="URL preview"
@@ -545,11 +545,11 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="px-4 sm:px-5 py-3 border-t border-[#21262d] bg-[#0d1117]/60 flex items-center justify-end gap-2.5 [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center">
+        <div className="px-4 sm:px-5 py-3 border-t border-rule bg-page/60 flex items-center justify-end gap-2.5 [&>button]:flex-1 sm:[&>button]:flex-none [&>button]:justify-center">
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-1.5 rounded-xl border border-[#30363d] text-zinc-400 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer text-xs font-medium"
+            className="px-3.5 py-1.5 rounded-xl border border-rule-2 text-zinc-400 hover:text-white hover:bg-rule transition-colors cursor-pointer text-xs font-medium"
           >
             Cancel
           </button>

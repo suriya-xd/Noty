@@ -57,6 +57,10 @@ function targetAt(x: number, y: number, source: string): DropTarget | null {
     return { path: "", isDir: true, position: "inside" };
   }
   const isDir = el.dataset.dropDir !== undefined;
+  // A folder card or a crumb takes things only inside, wherever the finger is on it.
+  if (el.dataset.dropInto !== undefined) {
+    return canDrop(source, path, "inside", true) ? { path, isDir: true, position: "inside" } : null;
+  }
   const rect = el.getBoundingClientRect();
   const f = (y - rect.top) / Math.max(1, rect.height);
   let position: DropPosition;

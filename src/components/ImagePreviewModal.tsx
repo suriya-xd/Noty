@@ -257,7 +257,7 @@ export const ImagePreviewModal: FC<ImagePreviewModalProps> = ({ isOpen, src, alt
       className="fixed inset-0 z-[100] flex flex-col bg-[#05070a]/95 backdrop-blur-xl animate-in fade-in duration-150 select-none overflow-hidden"
     >
       {/* Top bar: what's open, and Close. Kept below the phone's status bar. */}
-      <div className="pt-safe shrink-0 z-10 border-b border-[#30363d]/70 bg-[#0d1117]/90 backdrop-blur-md">
+      <div className="pt-safe shrink-0 z-10 border-b border-rule-2/70 bg-page/90 backdrop-blur-md">
         <div className="h-14 pl-4 pr-2 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center shrink-0">
@@ -268,7 +268,7 @@ export const ImagePreviewModal: FC<ImagePreviewModalProps> = ({ isOpen, src, alt
                 <span className="text-sm font-semibold text-white truncate" title={displayTitle}>
                   {displayTitle}
                 </span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-[#21262d] text-zinc-300 border border-[#30363d] shrink-0">
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-rule text-zinc-300 border border-rule-2 shrink-0">
                   {ext}
                 </span>
               </div>
@@ -316,7 +316,7 @@ export const ImagePreviewModal: FC<ImagePreviewModalProps> = ({ isOpen, src, alt
         )}
 
         {hasError ? (
-          <div className="flex flex-col items-center justify-center gap-3 p-8 m-4 rounded-2xl bg-[#161b22] border border-red-500/30 text-center max-w-sm">
+          <div className="flex flex-col items-center justify-center gap-3 p-8 m-4 rounded-2xl bg-leaf border border-red-500/30 text-center max-w-sm">
             <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
               <ImageIcon className="w-6 h-6" />
             </div>
@@ -324,7 +324,7 @@ export const ImagePreviewModal: FC<ImagePreviewModalProps> = ({ isOpen, src, alt
             <div className="text-xs text-zinc-400 font-mono break-all max-h-24 overflow-auto px-2">{src}</div>
             <button
               onClick={onClose}
-              className="mt-2 h-10 px-4 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-sm text-white transition-colors cursor-pointer"
+              className="mt-2 h-10 px-4 rounded-lg bg-rule hover:bg-rule-2 text-sm text-white transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -365,7 +365,7 @@ export const ImagePreviewModal: FC<ImagePreviewModalProps> = ({ isOpen, src, alt
       </div>
 
       {/* Actions: all reachable on every screen size, clear of the phone's gesture bar. */}
-      <div className="pb-safe shrink-0 z-10 border-t border-[#30363d]/60 bg-[#0d1117]/90 backdrop-blur-md">
+      <div className="pb-safe shrink-0 z-10 border-t border-rule-2/60 bg-page/90 backdrop-blur-md">
         <div className="h-16 sm:h-12 px-2 sm:px-6 flex items-center justify-center sm:justify-between gap-1 text-xs text-zinc-400">
           <div className="hidden lg:flex items-center gap-1.5 text-[11px]">
             <span className="text-zinc-300">Scroll to zoom</span>
@@ -384,11 +384,11 @@ export const ImagePreviewModal: FC<ImagePreviewModalProps> = ({ isOpen, src, alt
               onClick={handleActualSize}
               title="Actual size (0)"
               aria-label={`Zoom ${zoomPercent}%. Show actual size`}
-              className="h-11 sm:h-8 min-w-14 px-2 rounded-xl sm:rounded-lg font-mono text-xs text-zinc-300 hover:text-white hover:bg-[#21262d] active:bg-[#21262d] transition-colors cursor-pointer"
+              className="h-11 sm:h-8 min-w-14 px-2 rounded-xl sm:rounded-lg font-mono text-xs text-zinc-300 hover:text-white hover:bg-rule active:bg-rule transition-colors cursor-pointer"
             >
               {zoomPercent}%
             </button>
-            <span className="w-px h-6 bg-[#30363d] mx-1" />
+            <span className="w-px h-6 bg-rule-2 mx-1" />
             {actions.slice(2).map((a) => (
               <ActionButton key={a.label} {...a} />
             ))}
@@ -412,8 +412,8 @@ const ActionButton: FC<{ label: string; icon: LucideIcon; onClick: () => void; a
     title={label}
     aria-label={label}
     aria-pressed={active}
-    className={`w-11 h-11 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center transition-colors cursor-pointer active:bg-[#21262d] ${
-      active ? "text-sky-400 bg-sky-500/10" : "text-zinc-300 hover:text-white hover:bg-[#21262d]"
+    className={`w-11 h-11 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg flex items-center justify-center transition-colors cursor-pointer active:bg-rule ${
+      active ? "text-sky-400 bg-sky-500/10" : "text-zinc-300 hover:text-white hover:bg-rule"
     }`}
   >
     <Icon className={`w-5 h-5 sm:w-4 sm:h-4 ${tint}`} />

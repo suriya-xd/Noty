@@ -47,10 +47,10 @@ export const AssetsModal: FC<AssetsModalProps> = ({
       onMouseDown={onClose}
     >
       <div
-        className="app-modal-panel flex flex-col w-full sm:max-w-2xl sm:max-h-[80vh] bg-[#0d1117] sm:border border-[#30363d] sm:rounded-2xl shadow-2xl text-zinc-100 overflow-hidden pt-[env(safe-area-inset-top,0px)] sm:pt-0"
+        className="app-modal-panel flex flex-col w-full sm:max-w-2xl sm:max-h-[80vh] bg-page sm:border border-rule-2 sm:rounded-2xl shadow-2xl text-zinc-100 overflow-hidden pt-[env(safe-area-inset-top,0px)] sm:pt-0"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#30363d] bg-[#161b22]">
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-rule-2 bg-leaf">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-white">Uploaded files</h2>
             <p className="text-xs text-zinc-400 truncate">
@@ -63,7 +63,7 @@ export const AssetsModal: FC<AssetsModalProps> = ({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="w-10 h-10 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-[#21262d] rounded-lg transition-colors cursor-pointer"
+            className="w-10 h-10 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-rule rounded-lg transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -83,7 +83,7 @@ export const AssetsModal: FC<AssetsModalProps> = ({
                 return (
                   <li
                     key={a.path}
-                    className="group relative rounded-xl overflow-hidden bg-[#161b22] border border-[#30363d]"
+                    className="group relative rounded-xl overflow-hidden bg-leaf border border-rule-2"
                   >
                     <button
                       type="button"

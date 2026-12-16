@@ -1284,7 +1284,7 @@ const tableTheme = EditorView.theme({
     letterSpacing: "0.04em",
     fontSize: "10px",
     padding: "0 2px 0 8px",
-    borderLeft: "1px solid #30363d",
+    borderLeft: "1px solid var(--color-rule-2)",
     marginLeft: "4px",
   },
   ".cm-md-table-toolbar-group:empty": {
@@ -1300,14 +1300,14 @@ const tableTheme = EditorView.theme({
     borderRadius: "6px",
     border: "1px solid transparent",
     background: "transparent",
-    color: "#c9d1d9",
+    color: "var(--color-ink-2)",
     font: "inherit",
     cursor: "pointer",
     flexShrink: "0",
   },
   ".cm-md-table-btn:hover:not(:disabled)": {
-    background: "#21262d",
-    borderColor: "#30363d",
+    background: "var(--color-rule)",
+    borderColor: "var(--color-rule-2)",
     color: "#ffffff",
   },
   ".cm-md-table-btn-danger:hover:not(:disabled)": {
@@ -1332,7 +1332,7 @@ const tableTheme = EditorView.theme({
     // Always as tall as the table; a handle a frame behind a shrinking row mustn't add a scrollbar.
     overflowY: "hidden",
     borderRadius: "10px",
-    border: "1px solid #30363d",
+    border: "1px solid var(--color-rule-2)",
   },
   // Sized tables are as wide as their columns, not the whole note.
   ".cm-md-table-sized .cm-md-table-wrap": {
@@ -1378,7 +1378,7 @@ const tableTheme = EditorView.theme({
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    border: "1px dashed #30363d",
+    border: "1px dashed var(--color-rule-2)",
     borderRadius: "8px",
     background: "transparent",
     color: "#64748b",
@@ -1423,10 +1423,10 @@ const tableTheme = EditorView.theme({
     borderBottom: "none",
   },
   ".cm-md-table th": {
-    backgroundColor: "#161b22",
+    backgroundColor: "var(--color-leaf)",
     color: "#ffffff",
     fontWeight: "600",
-    borderBottom: "1px solid #30363d",
+    borderBottom: "1px solid var(--color-rule-2)",
   },
   ".cm-md-table td": {
     color: "#d0d7de",
@@ -1466,8 +1466,8 @@ const tableTheme = EditorView.theme({
       overflowX: "visible",
       whiteSpace: "normal",
       borderRadius: "10px",
-      border: "1px solid #30363d",
-      backgroundColor: "#161b22",
+      border: "1px solid var(--color-rule-2)",
+      backgroundColor: "var(--color-leaf)",
       fontSize: "12.5px",
     },
     ".cm-md-table-block:focus-within .cm-md-table-toolbar": {
@@ -1486,15 +1486,15 @@ const tableTheme = EditorView.theme({
     ".cm-md-table-btn:hover:not(:disabled), .cm-md-table-btn-danger:hover:not(:disabled)": {
       background: "transparent",
       borderColor: "transparent",
-      color: "#c9d1d9",
+      color: "var(--color-ink-2)",
     },
     ".cm-md-table-btn:active:not(:disabled)": {
-      background: "#30363d",
+      background: "var(--color-rule-2)",
       color: "#ffffff",
     },
     ".cm-md-table-add:hover": {
       color: "#64748b",
-      borderColor: "#30363d",
+      borderColor: "var(--color-rule-2)",
       background: "transparent",
     },
     ".cm-md-table-add:active": {
@@ -1516,7 +1516,7 @@ const tableTheme = EditorView.theme({
     fontFamily: mono,
     fontSize: "0.88em",
     backgroundColor: "rgba(22, 27, 34, 0.9)",
-    border: "1px solid #30363d",
+    border: "1px solid var(--color-rule-2)",
     color: "#7dd3fc",
     padding: "1px 5px",
     borderRadius: "5px",

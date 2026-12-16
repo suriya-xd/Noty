@@ -68,9 +68,9 @@ export const CanvasAddNoteModal: FC<CanvasAddNoteModalProps> = ({
 
   return (
     <div className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-100">
-      <div className="app-modal-panel w-full max-w-md bg-[#161b22] border border-[#30363d] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh]">
+      <div className="app-modal-panel w-full max-w-md bg-leaf border border-rule-2 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh]">
         {/* Header */}
-        <div className="px-4 py-3 border-b border-[#21262d] flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-rule flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-sky-400" />
             <span className="text-sm font-semibold text-white">Add or Create Note</span>
@@ -84,7 +84,7 @@ export const CanvasAddNoteModal: FC<CanvasAddNoteModalProps> = ({
         </div>
 
         {/* Search */}
-        <div className="p-3 border-b border-[#21262d]">
+        <div className="p-3 border-b border-rule">
           <div className="relative">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -106,19 +106,19 @@ export const CanvasAddNoteModal: FC<CanvasAddNoteModalProps> = ({
                 }
               }}
               placeholder="Search notes, or type a name to create one..."
-              className="w-full bg-[#0d1117] border border-[#30363d] rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-sky-500 transition-colors"
+              className="w-full bg-page border border-rule-2 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-sky-500 transition-colors"
             />
           </div>
           {createError && <div className="mt-2 text-[11px] text-amber-400">{createError}</div>}
         </div>
 
         {/* File List */}
-        <div className="flex-1 overflow-auto p-2 divide-y divide-[#21262d]/50">
+        <div className="flex-1 overflow-auto p-2 divide-y divide-rule/50">
           {canCreate && (
             <button
               onClick={() => void handleCreate()}
               disabled={isCreating}
-              className="w-full px-3 py-2 text-left rounded-lg hover:bg-[#21262d] flex items-center gap-2.5 transition-colors cursor-pointer group disabled:opacity-60 disabled:cursor-wait"
+              className="w-full px-3 py-2 text-left rounded-lg hover:bg-rule flex items-center gap-2.5 transition-colors cursor-pointer group disabled:opacity-60 disabled:cursor-wait"
             >
               <FilePlus className="w-4 h-4 text-emerald-400 shrink-0" />
               <div className="overflow-hidden flex-1">
@@ -145,7 +145,7 @@ export const CanvasAddNoteModal: FC<CanvasAddNoteModalProps> = ({
                   onSelectNote(file.path);
                   onClose();
                 }}
-                className="w-full px-3 py-2 text-left rounded-lg hover:bg-[#21262d] flex items-center gap-2.5 transition-colors cursor-pointer group"
+                className="w-full px-3 py-2 text-left rounded-lg hover:bg-rule flex items-center gap-2.5 transition-colors cursor-pointer group"
               >
                 <FileText className="w-4 h-4 text-zinc-400 group-hover:text-sky-400 shrink-0" />
                 <div className="overflow-hidden flex-1">

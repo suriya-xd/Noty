@@ -31,7 +31,7 @@ export const CanvasLinkNode: FC<CanvasLinkNodeProps> = ({ node }) => {
 
   return (
     <div
-      className="w-full h-full flex flex-col justify-between p-4 bg-[#161b22] select-none hover:bg-[#1c222b] transition-colors rounded-lg group"
+      className="w-full h-full flex flex-col justify-between p-4 bg-leaf select-none hover:bg-[#1c222b] transition-colors rounded-lg group"
       style={{ fontSize: `${dynamicFontSize}px` }}
     >
       <div className="flex items-start justify-between gap-2">
@@ -60,7 +60,7 @@ export const CanvasLinkNode: FC<CanvasLinkNodeProps> = ({ node }) => {
         <button
           onClick={handleOpen}
           title="Open in browser"
-          className="p-1.5 rounded-md bg-[#21262d] hover:bg-sky-500/20 hover:text-sky-300 text-zinc-400 transition-all cursor-pointer shrink-0"
+          className="p-1.5 rounded-md bg-rule hover:bg-sky-500/20 hover:text-sky-300 text-zinc-400 transition-all cursor-pointer shrink-0"
         >
           <ExternalLink className="w-3.5 h-3.5" />
         </button>
@@ -68,7 +68,7 @@ export const CanvasLinkNode: FC<CanvasLinkNodeProps> = ({ node }) => {
 
       <div
         style={{ fontSize: `${Math.min(13, Math.max(10, Math.round(dynamicFontSize * 0.72)))}px` }}
-        className="mt-3 pt-2 border-t border-[#30363d]/50 flex items-center text-zinc-400"
+        className="mt-3 pt-2 border-t border-rule-2/50 flex items-center text-zinc-400"
       >
         <button
           onClick={handleOpen}

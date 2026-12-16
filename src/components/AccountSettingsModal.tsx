@@ -173,9 +173,9 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
 
   return (
     <div className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="app-modal-panel bg-[#0d1117] border border-[#30363d] rounded-2xl shadow-2xl w-full max-w-lg text-zinc-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="app-modal-panel bg-page border border-rule-2 rounded-2xl shadow-2xl w-full max-w-lg text-zinc-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#30363d] bg-[#161b22]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-rule-2 bg-leaf">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
               <GithubIcon className="w-4 h-4" />
@@ -191,7 +191,7 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-zinc-400 hover:text-white hover:bg-[#21262d] rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 text-zinc-400 hover:text-white hover:bg-rule rounded-lg transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -206,7 +206,7 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
             </span>
 
             {currentUser ? (
-              <div className="p-4 bg-[#161b22] border border-[#30363d] rounded-xl space-y-4">
+              <div className="p-4 bg-leaf border border-rule-2 rounded-xl space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <img
@@ -239,14 +239,14 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
                 </div>
 
                 {currentUser.email && (
-                  <div className="text-xs text-zinc-400 flex items-center gap-1.5 pt-2 border-t border-[#30363d]/50 font-mono">
+                  <div className="text-xs text-zinc-400 flex items-center gap-1.5 pt-2 border-t border-rule-2/50 font-mono">
                     <Mail className="w-3.5 h-3.5 text-zinc-500" />
                     <span>{currentUser.email}</span>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="p-4 bg-[#161b22] border border-[#30363d] rounded-xl text-center space-y-3">
+              <div className="p-4 bg-leaf border border-rule-2 rounded-xl text-center space-y-3">
                 <User className="w-8 h-8 text-zinc-500 mx-auto" />
                 <p className="text-xs text-zinc-400">
                   Not signed in. Your notes are kept on this device only.
@@ -279,7 +279,7 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
                 </button>
               </div>
 
-              <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3 flex items-center justify-between">
+              <div className="bg-page border border-rule-2 rounded-lg p-3 flex items-center justify-between">
                 <div>
                   <div className="text-[10px] text-zinc-500 uppercase font-mono">
                     One-time code
@@ -295,7 +295,7 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
                     setCodeCopied(true);
                     setTimeout(() => setCodeCopied(false), 3000);
                   }}
-                  className="px-2.5 py-1.5 rounded-md bg-[#21262d] hover:bg-[#30363d] text-zinc-300 text-xs flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-md bg-rule hover:bg-rule-2 text-zinc-300 text-xs flex items-center gap-1 cursor-pointer"
                 >
                   {codeCopied ? (
                     <>
@@ -341,7 +341,7 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
               <button
                 onClick={handleStartSwitchAccount}
                 disabled={isStartingDeviceFlow}
-                className="flex-1 px-3.5 py-2 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-zinc-200 hover:text-white border border-[#30363d] text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="flex-1 px-3.5 py-2 rounded-lg bg-rule hover:bg-rule-2 text-zinc-200 hover:text-white border border-rule-2 text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isStartingDeviceFlow ? "animate-spin" : ""}`} />
                 <span>Use another account</span>
@@ -359,14 +359,14 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
 
           {/* Section: Uploaded files (the assets folder, kept out of the notes list) */}
           {onOpenAssets && (
-            <div className="pt-4 border-t border-[#30363d] space-y-2">
+            <div className="pt-4 border-t border-rule-2 space-y-2">
               <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block">
                 Uploaded files
               </span>
               <button
                 type="button"
                 onClick={onOpenAssets}
-                className="w-full p-3 bg-[#161b22] hover:bg-[#1c2128] border border-[#30363d] rounded-xl flex items-center gap-2.5 text-xs text-zinc-300 transition-colors cursor-pointer"
+                className="w-full p-3 bg-leaf hover:bg-leaf-2 border border-rule-2 rounded-xl flex items-center gap-2.5 text-xs text-zinc-300 transition-colors cursor-pointer"
               >
                 <ImageIcon className="w-4 h-4 text-zinc-500 shrink-0" />
                 <span className="flex-1 text-left">Images you've added to notes</span>
@@ -379,11 +379,11 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
           )}
 
           {/* Section: Application Environment */}
-          <div className="pt-4 border-t border-[#30363d] space-y-2">
+          <div className="pt-4 border-t border-rule-2 space-y-2">
             <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block">
               Notes folder on this device
             </span>
-            <div className="p-3 bg-[#161b22] border border-[#30363d] rounded-xl flex items-center gap-2.5 text-xs text-zinc-300 font-mono break-all select-all">
+            <div className="p-3 bg-leaf border border-rule-2 rounded-xl flex items-center gap-2.5 text-xs text-zinc-300 font-mono break-all select-all">
               <HardDrive className="w-4 h-4 text-zinc-500 shrink-0" />
               <span>{vaultPath}</span>
             </div>

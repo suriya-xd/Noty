@@ -147,8 +147,8 @@ export const WorkspaceModal: FC<WorkspaceModalProps> = ({ isOpen, onClose, vault
 
   return (
     <div className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
-      <div className="app-modal-panel bg-[#0d1117] border border-[#30363d] rounded-2xl shadow-2xl w-full max-w-md text-zinc-100 overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="px-5 py-4 border-b border-[#30363d] bg-[#161b22] flex items-center justify-between gap-3">
+      <div className="app-modal-panel bg-page border border-rule-2 rounded-2xl shadow-2xl w-full max-w-md text-zinc-100 overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="px-5 py-4 border-b border-rule-2 bg-leaf flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
               <Layers className="w-4 h-4" />
@@ -169,7 +169,7 @@ export const WorkspaceModal: FC<WorkspaceModalProps> = ({ isOpen, onClose, vault
             aria-label="Close"
             onClick={onClose}
             disabled={!!busy}
-            className="p-1.5 text-zinc-400 hover:text-white hover:bg-[#21262d] rounded-lg transition-colors cursor-pointer shrink-0"
+            className="p-1.5 text-zinc-400 hover:text-white hover:bg-rule rounded-lg transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -218,7 +218,7 @@ export const WorkspaceModal: FC<WorkspaceModalProps> = ({ isOpen, onClose, vault
                           className={`w-full min-h-11 px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:cursor-default ${
                             isCurrent
                               ? "bg-sky-950/40 border-sky-500 text-white"
-                              : "bg-[#161b22] border-[#30363d] hover:border-zinc-500 text-zinc-200"
+                              : "bg-leaf border-rule-2 hover:border-zinc-500 text-zinc-200"
                           }`}
                         >
                           <span className="text-sm font-medium truncate">{name}</span>
@@ -251,7 +251,7 @@ export const WorkspaceModal: FC<WorkspaceModalProps> = ({ isOpen, onClose, vault
                     autoCapitalize="words"
                     autoComplete="off"
                     maxLength={60}
-                    className="flex-1 min-w-0 px-3.5 py-2.5 bg-[#161b22] border border-[#30363d] focus:border-sky-500 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none"
+                    className="flex-1 min-w-0 px-3.5 py-2.5 bg-leaf border border-rule-2 focus:border-sky-500 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none"
                   />
                   <button
                     type="submit"

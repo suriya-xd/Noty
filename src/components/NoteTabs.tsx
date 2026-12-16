@@ -22,7 +22,7 @@ export const NoteTabs: FC<NoteTabsProps> = ({ tabs, activePath, onSelect, onClos
     <div
       role="tablist"
       aria-label="Open notes"
-      className="h-9 shrink-0 flex items-stretch bg-[#0d1117] border-b border-[#21262d] overflow-x-auto select-none"
+      className="h-9 shrink-0 flex items-stretch bg-page border-b border-rule overflow-x-auto select-none"
     >
       {tabs.map((path, i) => {
         const active = path === activePath;
@@ -50,8 +50,8 @@ export const NoteTabs: FC<NoteTabsProps> = ({ tabs, activePath, onSelect, onClos
                 onClose(path);
               }
             }}
-            className={`group relative flex items-center gap-2 pl-3 pr-1.5 min-w-0 max-w-[220px] shrink-0 border-r border-[#21262d] text-xs cursor-pointer transition-colors ${
-              active ? "bg-[#161b22] text-white" : "text-zinc-400 hover:text-zinc-200 hover:bg-[#161b22]/60"
+            className={`group relative flex items-center gap-2 pl-3 pr-1.5 min-w-0 max-w-[220px] shrink-0 border-r border-rule text-xs cursor-pointer transition-colors ${
+              active ? "bg-leaf text-white" : "text-zinc-400 hover:text-zinc-200 hover:bg-leaf/60"
             }`}
           >
             {active && <span className="absolute inset-x-0 top-0 h-0.5 bg-sky-400" />}
@@ -68,7 +68,7 @@ export const NoteTabs: FC<NoteTabsProps> = ({ tabs, activePath, onSelect, onClos
                 e.stopPropagation();
                 onClose(path);
               }}
-              className={`w-5 h-5 shrink-0 rounded flex items-center justify-center hover:bg-[#30363d] hover:text-white cursor-pointer ${
+              className={`w-5 h-5 shrink-0 rounded flex items-center justify-center hover:bg-rule-2 hover:text-white cursor-pointer ${
                 active ? "text-zinc-400" : "text-zinc-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
               }`}
             >

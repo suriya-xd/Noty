@@ -130,20 +130,22 @@ export const FORMAT_BUTTONS: FormatButton[] = [
   { kind: "table", label: "Insert table", icon: Table2 },
 ];
 
+// Colours go through the note-text variables (index.css), so the phone layout's ink colours apply;
+// the fallbacks are the desktop's.
 const markdownHighlightStyle = HighlightStyle.define([
-  { tag: tags.strong, fontWeight: "bold", color: "#ffffff" },
-  { tag: tags.emphasis, fontStyle: "italic", color: "#e2e8f0" },
-  { tag: tags.link, color: "#38bdf8", textDecoration: "underline" },
+  { tag: tags.strong, fontWeight: "bold", color: "var(--md-strong, #ffffff)" },
+  { tag: tags.emphasis, fontStyle: "italic", color: "var(--md-text-2, #e2e8f0)" },
+  { tag: tags.link, color: "var(--md-accent, #38bdf8)", textDecoration: "underline" },
   {
     tag: tags.monospace,
-    color: "#7dd3fc",
+    color: "var(--md-accent-2, #7dd3fc)",
     backgroundColor: "rgba(22, 27, 34, 0.8)",
     padding: "1px 4px",
     borderRadius: "4px",
   },
-  { tag: tags.keyword, color: "#38bdf8" },
-  { tag: tags.atom, color: "#a78bfa" },
-  { tag: tags.meta, color: "#64748b" },
+  { tag: tags.keyword, color: "var(--md-accent, #38bdf8)" },
+  { tag: tags.atom, color: "var(--md-atom, #a78bfa)" },
+  { tag: tags.meta, color: "var(--md-dimmer, #64748b)" },
 ]);
 
 export const Editor: FC<EditorProps> = ({
@@ -656,7 +658,7 @@ export const Editor: FC<EditorProps> = ({
 
   if (!filePath) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 bg-[#0d1117]">
+      <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 bg-page">
         <FileText className="w-12 h-12 mb-3 stroke-[1.5] text-zinc-600" />
         <p className="text-sm font-medium">Select a note from the sidebar or create a new one</p>
         <p className="text-xs text-zinc-600 mt-1">Changes are saved on this device as you type</p>
@@ -665,16 +667,16 @@ export const Editor: FC<EditorProps> = ({
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-[#0d1117] overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-page overflow-hidden">
       {/* Editor Header / Breadcrumbs */}
-      <div className={chrome === "minimal" ? "hidden" : "h-10 border-b border-[#21262d] px-6 flex items-center justify-between bg-[#161b22]/40 text-xs shrink-0 select-none gap-3"}>
+      <div className={chrome === "minimal" ? "hidden" : "h-10 border-b border-rule px-6 flex items-center justify-between bg-leaf/40 text-xs shrink-0 select-none gap-3"}>
         <div className="flex items-center gap-1.5 min-w-0">
           {onClose && (
             <button
               type="button"
               onClick={onClose}
               title="Return to Dashboard"
-              className="flex items-center gap-1.5 px-2 py-1 -ml-2 mr-1 rounded-md hover:bg-[#21262d] text-zinc-400 hover:text-white transition-colors cursor-pointer text-xs font-medium"
+              className="flex items-center gap-1.5 px-2 py-1 -ml-2 mr-1 rounded-md hover:bg-rule text-zinc-400 hover:text-white transition-colors cursor-pointer text-xs font-medium"
             >
               <LayoutDashboard className="w-3.5 h-3.5 text-zinc-400 hover:text-sky-400" />
               <span className="hidden xl:inline">Dashboard</span>
@@ -702,14 +704,14 @@ export const Editor: FC<EditorProps> = ({
                     }
                   }}
                   onBlur={handleRenameSubmit}
-                  className="bg-[#0d1117] border border-sky-500 rounded px-2 py-0.5 text-xs text-white font-mono outline-none shadow-sm focus:ring-1 focus:ring-sky-400 w-44 sm:w-60"
+                  className="bg-page border border-sky-500 rounded px-2 py-0.5 text-xs text-white font-mono outline-none shadow-sm focus:ring-1 focus:ring-sky-400 w-44 sm:w-60"
                   placeholder="filename.md"
                 />
                 <button
                   type="submit"
                   onMouseDown={(e) => e.preventDefault()}
                   title="Save (Enter)"
-                  className="p-1 rounded hover:bg-[#21262d] text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
+                  className="p-1 rounded hover:bg-rule text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                 </button>
@@ -718,7 +720,7 @@ export const Editor: FC<EditorProps> = ({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleRenameCancel}
                   title="Cancel (Esc)"
-                  className="p-1 rounded hover:bg-[#21262d] text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                  className="p-1 rounded hover:bg-rule text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -729,7 +731,7 @@ export const Editor: FC<EditorProps> = ({
               type="button"
               onClick={startRenaming}
               title="Click to rename note"
-              className="group flex items-center gap-2 font-mono text-zinc-300 hover:text-white px-2 py-1 -my-1 rounded-md hover:bg-[#21262d]/80 transition-all cursor-pointer border border-transparent hover:border-[#30363d] min-w-0"
+              className="group flex items-center gap-2 font-mono text-zinc-300 hover:text-white px-2 py-1 -my-1 rounded-md hover:bg-rule/80 transition-all cursor-pointer border border-transparent hover:border-rule-2 min-w-0"
             >
               <FileText className="w-3.5 h-3.5 text-sky-400 shrink-0 group-hover:scale-110 transition-transform" />
               <span className="font-semibold text-white group-hover:text-sky-300 transition-colors truncate">
@@ -758,7 +760,7 @@ export const Editor: FC<EditorProps> = ({
                 // Keep the cursor in the note while the button is pressed.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={b.run}
-                className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zinc-400"
+                className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-rule transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zinc-400"
               >
                 <b.icon className="w-3.5 h-3.5" />
               </button>
@@ -770,7 +772,7 @@ export const Editor: FC<EditorProps> = ({
             type="button"
             onClick={() => setIsInsertImageOpen(true)}
             title="Insert Image (Ctrl+Shift+I)"
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-sans border border-[#30363d] hover:border-purple-500/50 bg-[#161b22] hover:bg-[#21262d] text-zinc-300 hover:text-white transition-all cursor-pointer shadow-xs group"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-sans border border-rule-2 hover:border-purple-500/50 bg-leaf hover:bg-rule text-zinc-300 hover:text-white transition-all cursor-pointer shadow-xs group"
           >
             <ImageIcon className="w-3.5 h-3.5 text-purple-400 group-hover:scale-110 transition-transform" />
             <span className="font-medium hidden lg:inline">Image</span>
@@ -783,25 +785,25 @@ export const Editor: FC<EditorProps> = ({
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-sans border transition-all cursor-pointer ${
               showBacklinks
                 ? "bg-sky-500/15 border-sky-500/40 text-sky-300 shadow-sm"
-                : "hover:bg-[#21262d] border-[#30363d] text-zinc-400 hover:text-zinc-200"
+                : "hover:bg-rule border-rule-2 text-zinc-400 hover:text-zinc-200"
             }`}
           >
             <ArrowLeftRight className="w-3.5 h-3.5 text-sky-400" />
             <span className="font-medium hidden lg:inline">Links</span>
             {filePath && (
               <span className="flex items-center gap-1 font-mono text-[10px]">
-                <span className="px-1.5 py-0.5 bg-[#21262d] text-sky-400 rounded-full whitespace-nowrap" title={`${incomingCount} incoming backlinks`}>
+                <span className="px-1.5 py-0.5 bg-rule text-sky-400 rounded-full whitespace-nowrap" title={`${incomingCount} incoming backlinks`}>
                   {incomingCount} in
                 </span>
                 <span className="text-zinc-600 font-sans">·</span>
-                <span className="px-1.5 py-0.5 bg-[#21262d] text-indigo-400 rounded-full whitespace-nowrap" title={`${outgoingCount} outgoing links`}>
+                <span className="px-1.5 py-0.5 bg-rule text-indigo-400 rounded-full whitespace-nowrap" title={`${outgoingCount} outgoing links`}>
                   {outgoingCount} out
                 </span>
               </span>
             )}
           </button>
 
-          <div className="h-3 w-[1px] bg-[#30363d] hidden md:block" />
+          <div className="h-3 w-[1px] bg-rule-2 hidden md:block" />
 
           <div
             title={saveStatus === "saving" ? "Saving to this device…" : "Saved on this device. Use Sync now to back it up."}
@@ -815,7 +817,7 @@ export const Editor: FC<EditorProps> = ({
             <span className="hidden lg:inline whitespace-nowrap">{saveStatus === "saving" ? "Saving…" : "Saved locally"}</span>
           </div>
 
-          <div className="h-3 w-[1px] bg-[#30363d] hidden xl:block" />
+          <div className="h-3 w-[1px] bg-rule-2 hidden xl:block" />
 
           <div className="hidden xl:flex items-center gap-1.5 font-mono text-zinc-400 text-[11px] whitespace-nowrap">
             <span>{wordCount} words</span>
@@ -832,11 +834,11 @@ export const Editor: FC<EditorProps> = ({
         <div
           role="toolbar"
           aria-label="Formatting"
-          className="h-9 px-4 border-b border-[#21262d] bg-[#0d1117] flex items-center gap-0.5 shrink-0 select-none overflow-x-auto"
+          className="h-9 px-4 border-b border-rule bg-page flex items-center gap-0.5 shrink-0 select-none overflow-x-auto"
         >
           {FORMAT_BUTTONS.map((b, i) =>
             b === "divider" ? (
-              <span key={`d${i}`} className="w-px h-4 bg-[#30363d] mx-1.5 shrink-0" />
+              <span key={`d${i}`} className="w-px h-4 bg-rule-2 mx-1.5 shrink-0" />
             ) : (
               <button
                 key={b.kind}
@@ -846,7 +848,7 @@ export const Editor: FC<EditorProps> = ({
                 // Keep the selection in the editor while the button is pressed.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => editorViewRef.current && applyFormat(editorViewRef.current, b.kind)}
-                className="h-7 min-w-7 px-1.5 shrink-0 rounded-md flex items-center justify-center text-zinc-400 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer"
+                className="h-7 min-w-7 px-1.5 shrink-0 rounded-md flex items-center justify-center text-zinc-400 hover:text-white hover:bg-rule transition-colors cursor-pointer"
               >
                 {b.icon ? <b.icon className="w-4 h-4" /> : <span className="font-mono text-[11px] font-semibold">{b.text}</span>}
               </button>

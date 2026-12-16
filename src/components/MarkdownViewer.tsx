@@ -36,12 +36,12 @@ const CodeBlock: FC<{ children: React.ReactNode; className?: string }> = ({
   };
 
   return (
-    <div className="relative group my-[0.6em] rounded-xl overflow-hidden border border-[#30363d] bg-[#161b22]">
-      <div className="flex items-center justify-between px-[0.8em] py-[0.35em] bg-[#0d1117] border-b border-[#30363d]/60 text-[0.8em] text-zinc-400 font-mono">
+    <div className="relative group my-[0.6em] rounded-xl overflow-hidden border border-rule-2 bg-leaf">
+      <div className="flex items-center justify-between px-[0.8em] py-[0.35em] bg-page border-b border-rule-2/60 text-[0.8em] text-zinc-400 font-mono">
         <span>{className ? className.replace("language-", "") : "code"}</span>
         <button
           onClick={handleCopy}
-          className="flex items-center gap-1 text-[0.9em] hover:text-white transition-colors px-2 py-0.5 rounded hover:bg-[#21262d] cursor-pointer"
+          className="flex items-center gap-1 text-[0.9em] hover:text-white transition-colors px-2 py-0.5 rounded hover:bg-rule cursor-pointer"
         >
           {copied ? (
             <>
@@ -131,7 +131,7 @@ export const MarkdownViewer: FC<MarkdownViewerProps> = ({
             </ol>
           ),
           li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-          hr: () => <hr className="my-[0.8em] border-[#30363d]" />,
+          hr: () => <hr className="my-[0.8em] border-rule-2" />,
           a: ({ href, children }) => {
             if (href?.startsWith("wikilink:")) {
               const rawUri = href.slice("wikilink:".length);
@@ -176,7 +176,7 @@ export const MarkdownViewer: FC<MarkdownViewerProps> = ({
             }
             return (
               <code
-                className="px-[0.35em] py-[0.12em] rounded bg-[#161b22] border border-[#30363d] text-sky-300 font-mono text-[0.88em]"
+                className="px-[0.35em] py-[0.12em] rounded bg-leaf border border-rule-2 text-sky-300 font-mono text-[0.88em]"
                 {...props}
               >
                 {children}
@@ -184,15 +184,15 @@ export const MarkdownViewer: FC<MarkdownViewerProps> = ({
             );
           },
           table: ({ children }) => (
-            <div className="my-[0.6em] overflow-x-auto rounded-xl border border-[#30363d]">
+            <div className="my-[0.6em] overflow-x-auto rounded-xl border border-rule-2">
               <table className="w-full text-left text-[0.88em] border-collapse">
                 {children}
               </table>
             </div>
           ),
-          thead: ({ children }) => <thead className="bg-[#161b22] text-white border-b border-[#30363d]">{children}</thead>,
-          tbody: ({ children }) => <tbody className="divide-y divide-[#30363d]/50 bg-[#0d1117]">{children}</tbody>,
-          tr: ({ children }) => <tr className="hover:bg-[#161b22]/50 transition-colors">{children}</tr>,
+          thead: ({ children }) => <thead className="bg-leaf text-white border-b border-rule-2">{children}</thead>,
+          tbody: ({ children }) => <tbody className="divide-y divide-rule-2/50 bg-page">{children}</tbody>,
+          tr: ({ children }) => <tr className="hover:bg-leaf/50 transition-colors">{children}</tr>,
           th: ({ children }) => <th className="px-[0.8em] py-[0.45em] font-semibold text-zinc-200">{children}</th>,
           td: ({ children }) => <td className="px-[0.8em] py-[0.45em] text-zinc-300">{children}</td>,
           input: ({ type, checked, readOnly, ...props }) => {
@@ -202,7 +202,7 @@ export const MarkdownViewer: FC<MarkdownViewerProps> = ({
                   type="checkbox"
                   checked={checked}
                   readOnly={readOnly}
-                  className="rounded border-[#30363d] text-sky-500 focus:ring-0 mr-2 accent-sky-500 align-middle pointer-events-none"
+                  className="rounded border-rule-2 text-sky-500 focus:ring-0 mr-2 accent-sky-500 align-middle pointer-events-none"
                   {...props}
                 />
               );
@@ -220,16 +220,16 @@ export const MarkdownViewer: FC<MarkdownViewerProps> = ({
                       onPreviewImage(resolved, alt || "");
                     }
                   }}
-                  className="relative rounded-xl overflow-hidden border border-[#30363d] bg-[#161b22] hover:border-purple-500/60 shadow-lg hover:shadow-purple-500/10 transition-all cursor-pointer inline-block"
+                  className="relative rounded-xl overflow-hidden border border-rule-2 bg-leaf hover:border-purple-500/60 shadow-lg hover:shadow-purple-500/10 transition-all cursor-pointer inline-block"
                 >
                   <img
                     src={resolved}
                     alt={alt}
-                    className="max-h-[460px] max-w-full object-contain rounded-xl block bg-[#0d1117]/60 group-hover:scale-[1.01] transition-transform duration-200"
+                    className="max-h-[460px] max-w-full object-contain rounded-xl block bg-page/60 group-hover:scale-[1.01] transition-transform duration-200"
                     loading="lazy"
                   />
                   <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                    <span className="px-3 py-1.5 bg-[#161b22]/90 border border-purple-500/40 rounded-lg shadow-xl backdrop-blur-md flex items-center gap-1.5 text-purple-200 text-xs font-medium">
+                    <span className="px-3 py-1.5 bg-leaf/90 border border-purple-500/40 rounded-lg shadow-xl backdrop-blur-md flex items-center gap-1.5 text-purple-200 text-xs font-medium">
                       <Maximize2 className="w-3.5 h-3.5 text-purple-400" />
                       <span>Click to Preview</span>
                     </span>

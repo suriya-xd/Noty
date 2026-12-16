@@ -27,7 +27,7 @@ const BADGE: Record<SyncKind, { bg: string; dot: string }> = {
   conflict: { bg: "bg-orange-950/60 border-orange-500/40 text-orange-400", dot: "bg-orange-400 animate-pulse" },
   offline: { bg: "bg-purple-950/60 border-purple-500/40 text-purple-400", dot: "bg-purple-400" },
   "sign-in": { bg: "bg-red-950/60 border-red-500/40 text-red-400", dot: "bg-red-400" },
-  "signed-out": { bg: "bg-[#21262d] border-[#30363d] text-zinc-300", dot: "bg-zinc-500" },
+  "signed-out": { bg: "bg-rule border-rule-2 text-zinc-300", dot: "bg-zinc-500" },
 };
 
 interface TopBarProps {
@@ -69,7 +69,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const badge = BADGE[sync.kind];
 
   return (
-    <header className="h-14 border-b border-[#30363d]/70 bg-[#161b22]/95 backdrop-blur-xl px-4 flex items-center justify-between z-20 select-none">
+    <header className="h-14 border-b border-rule-2/70 bg-leaf/95 backdrop-blur-xl px-4 flex items-center justify-between z-20 select-none">
       {/* Left: branding and the workspace switcher */}
       <div className="flex-1 min-w-0 flex items-center gap-3">
         {/* Noetic Brand */}
@@ -85,13 +85,13 @@ export const TopBar: React.FC<TopBarProps> = ({
           <span className="font-headline font-bold text-sm tracking-tight text-white group-hover:text-sky-300 transition-colors">Noetic</span>
         </button>
 
-        <div className="h-4 w-[1px] bg-[#30363d] shrink-0" />
+        <div className="h-4 w-[1px] bg-rule-2 shrink-0" />
 
         {/* Workspace switcher */}
         <button
           id="btn-workspaces"
           onClick={isSignedOut ? onOpenOnboarding : onOpenWorkspaces}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#21262d] hover:bg-[#30363d] text-xs text-zinc-300 border border-[#30363d] transition-colors cursor-pointer group min-w-0"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rule hover:bg-rule-2 text-xs text-zinc-300 border border-rule-2 transition-colors cursor-pointer group min-w-0"
           title={isSignedOut ? "Sign in to use workspaces" : "Switch workspace"}
         >
           <Layers className="w-3.5 h-3.5 text-sky-400 group-hover:scale-105 transition-transform shrink-0" />
@@ -145,11 +145,11 @@ export const TopBar: React.FC<TopBarProps> = ({
           onClick={onOpenInbox}
           title="Inbox: rough notes waiting to be filed"
           aria-label={`Inbox, ${inboxCount} to file`}
-          className="relative p-1.5 rounded-md text-zinc-300 hover:text-white hover:bg-[#30363d] transition-colors cursor-pointer shrink-0"
+          className="relative p-1.5 rounded-md text-zinc-300 hover:text-white hover:bg-rule-2 transition-colors cursor-pointer shrink-0"
         >
           <Inbox className="w-4 h-4" />
           {inboxCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[10px] leading-4 font-semibold text-[#04121d] text-center">
+            <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[10px] leading-4 font-semibold text-on-accent text-center">
               {inboxCount > 99 ? "99+" : inboxCount}
             </span>
           )}
@@ -159,7 +159,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <select
             onChange={(e) => onSimulateState(e.target.value)}
             value=""
-            className="hidden xl:block max-w-[170px] text-xs bg-[#21262d] border border-dashed border-[#30363d] text-zinc-300 rounded px-2 py-1 outline-none cursor-pointer hover:border-zinc-500"
+            className="hidden xl:block max-w-[170px] text-xs bg-rule border border-dashed border-rule-2 text-zinc-300 rounded px-2 py-1 outline-none cursor-pointer hover:border-zinc-500"
             title="Simulate sync states"
           >
             <option value="" disabled>

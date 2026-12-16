@@ -1,14 +1,103 @@
 @import "tailwindcss";
 
+/*
+ * Surface and text colours, as tokens (bg-page, text-ink, border-rule, ...). These defaults are the
+ * desktop's colours; the phone layout repaints them (html.m-theme below). `static` keeps every
+ * variable in the stylesheet, since CodeMirror themes use them from JavaScript as var(--color-*).
+ */
+@theme static {
+  --color-page: #0d1117;
+  --color-leaf: #161b22;
+  --color-leaf-2: #1c2128;
+  --color-rule: #21262d;
+  --color-rule-2: #30363d;
+  --color-faint: #484f58;
+  --color-muted: #6e7681;
+  --color-soft: #8b949e;
+  --color-ink-2: #c9d1d9;
+  --color-ink: #e6edf3;
+  --color-ink-hi: #f0f6fc;
+  --color-on-accent: #04121d;
+}
+
+/*
+ * Night paper: the phone layout's palette. Dark, but warm like a notebook read under a desk lamp:
+ * pages are brown-black rather than blue-black, text is the colour of old paper, and the accent is
+ * blue-black fountain-pen ink. Contrast stays high for text and low for chrome, so the eyes rest
+ * on the writing. Tailwind's named colours used across the app (sky for the accent, amber for
+ * folders, purple for canvases) are re-tinted here too, so they sit in the same light.
+ */
+html.m-theme {
+  --color-page: #15130f;
+  --color-leaf: #1d1a15;
+  --color-leaf-2: #24201a;
+  --color-rule: #2b271f;
+  --color-rule-2: #3a3428;
+  --color-faint: #5a5242;
+  --color-muted: #8a806c;
+  --color-soft: #a89e89;
+  --color-ink-2: #cdc4b1;
+  --color-ink: #e4dccb;
+  --color-ink-hi: #efe8d9;
+  --color-on-accent: #11151b;
+
+  /* Blue-black ink. */
+  --color-sky-200: #d3e0ee;
+  --color-sky-300: #b7cae0;
+  --color-sky-400: #9ab4d4;
+  --color-sky-500: #829fc6;
+  --color-sky-600: #6886ae;
+  --color-sky-950: #19202b;
+  /* Kraft paper, for folders and gentle warnings. */
+  --color-amber-300: #e6c690;
+  --color-amber-400: #d8ae69;
+  --color-amber-500: #c69a52;
+  /* Sage, for canvases (in place of violet). */
+  --color-purple-200: #d5e0d1;
+  --color-purple-300: #bacdb4;
+  --color-purple-400: #a0b99a;
+  --color-purple-500: #88a481;
+  --color-emerald-300: #b6d4a9;
+  --color-emerald-400: #9cc28e;
+  --color-emerald-500: #82ae73;
+  --color-emerald-950: #172012;
+  --color-red-400: #e2937f;
+  --color-red-500: #cf705c;
+  --color-red-950: #2b1611;
+  --color-orange-500: #d98a4e;
+
+  /* Note text, in ink rather than colour: headings differ by size and weight, links by ink. */
+  --md-strong: #f3ecdd;
+  --md-h2: #ece4d3;
+  --md-h3: #ddd3be;
+  --md-h4: #cfc5b0;
+  --md-text-2: #ddd5c4;
+  --md-dim: #9d937f;
+  --md-dimmer: #6f6654;
+  --md-quote: #cbc2ae;
+  --md-accent: #9ab4d4;
+  --md-accent-2: #d3b27e;
+  --md-link: #9ab4d4;
+  --md-link-hover: #b7cae0;
+  --md-check: #6886ae;
+  --md-atom: #c7a77a;
+  --md-title-weight: 700;
+
+  /* Easing for everything that settles after a finger lets go. */
+  --m-settle: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background-color: var(--color-page);
+}
+
 @layer base {
   :root {
-    --bg-primary: #0d1117;
-    --bg-secondary: #161b22;
-    --bg-tertiary: #21262d;
-    --border-subtle: #30363d;
-    --text-primary: #f0f6fc;
-    --text-secondary: #8b949e;
-    --text-muted: #6e7681;
+    --bg-primary: var(--color-page);
+    --bg-secondary: var(--color-leaf);
+    --bg-tertiary: var(--color-rule);
+    --border-subtle: var(--color-rule-2);
+    --text-primary: var(--color-ink-hi);
+    --text-secondary: var(--color-soft);
+    --text-muted: var(--color-muted);
     --accent-emerald: #238636;
     --accent-amber: #d29922;
     --accent-blue: #58a6ff;
@@ -47,19 +136,19 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #30363d;
+  background: var(--color-rule-2);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #484f58;
+  background: var(--color-faint);
 }
 
 /* CodeMirror 6 Custom Theme Enhancements */
 /* Typography and spacing come from obsidianTheme in obsidianLivePreview.ts. */
 .cm-editor {
   height: 100%;
-  background-color: #0d1117 !important;
-  color: #e6edf3 !important;
+  background-color: var(--color-page) !important;
+  color: var(--color-ink) !important;
 }
 
 .cm-editor .cm-scroller {
@@ -71,15 +160,15 @@
 }
 
 .cm-gutters {
-  background-color: #0d1117 !important;
-  color: #484f58 !important;
-  border-right: 1px solid #21262d !important;
+  background-color: var(--color-page) !important;
+  color: var(--color-faint) !important;
+  border-right: 1px solid var(--color-rule) !important;
   padding-right: 8px;
 }
 
 .cm-activeLineGutter {
-  background-color: #161b22 !important;
-  color: #8b949e !important;
+  background-color: var(--color-leaf) !important;
+  color: var(--color-soft) !important;
 }
 
 .cm-activeLine {
@@ -145,53 +234,102 @@
 }
 
 .m-shell :focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid var(--color-sky-400);
   outline-offset: 2px;
 }
 
-/* Reading-width tuning for the note editor on phones. */
+/* Headings and note text are set like a printed page. */
+html.m-theme .font-headline,
+.font-serif-page {
+  font-family: "Literata", Georgia, "Times New Roman", serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.005em;
+}
+
+/*
+ * Paper grain over the whole phone layout: a fixed, faint noise, so flat surfaces read as paper
+ * rather than glass. It never moves and takes no touches.
+ */
+html.m-theme body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.95 0 0 0 0 0.85 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* The note editor on phones: a serif page with a notebook's margin line. */
 .m-shell .cm-editor,
 .m-shell .cm-editor .cm-scroller {
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Literata", Georgia, serif;
+  font-optical-sizing: auto;
 }
 .m-shell .cm-editor .cm-scroller {
   padding: 0;
 }
 .m-shell .cm-editor .cm-content {
-  padding: 16px 20px 96px 20px !important;
-  font-size: 16px;
-  line-height: 1.7 !important;
+  padding: 18px 22px 120px 30px !important;
+  font-size: 17px;
+  line-height: 1.72 !important;
+  background-image: linear-gradient(to right, rgba(196, 112, 92, 0.22), rgba(196, 112, 92, 0.22));
+  background-size: 1px 100%;
+  background-position: 16px 0;
+  background-repeat: no-repeat;
+}
+/* A serif carries weight well: headings set a step lighter than the desktop's. */
+.m-shell .cm-editor .cm-md-h1,
+.m-shell .cm-editor .cm-md-h2 {
+  font-weight: 700 !important;
+}
+.m-shell .cm-editor .cm-md-h3,
+.m-shell .cm-editor .cm-md-h4 {
+  font-weight: 650 !important;
+}
+.m-shell .cm-editor .cm-md-inline-code,
+.m-shell .cm-editor .cm-md-codeblock {
+  font-family: "JetBrains Mono", monospace;
 }
 
-@keyframes m-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+/* Ruled lines under rows, like a page of a notebook. */
+.m-ruled > li + li,
+.m-ruled > * + * {
+  box-shadow: inset 0 1px 0 var(--color-rule);
 }
+
+/*
+ * Motion. Everything moves, nothing fades: screens slide in from the side they are swiped back to,
+ * sheets rise from the bottom edge they are pulled back down to. Finger-driven movement is set
+ * from script; these are only the first frames of something opened by a tap.
+ */
 @keyframes m-sheet-up {
   from {
-    transform: translateY(24px);
-    opacity: 0;
+    transform: translateY(100%);
   }
   to {
     transform: translateY(0);
-    opacity: 1;
   }
 }
 @keyframes m-screen-in {
   from {
-    transform: translateX(16px);
-    opacity: 0;
+    transform: translateX(100%);
   }
   to {
     transform: translateX(0);
-    opacity: 1;
   }
 }
 @keyframes m-toast-in {
+  from {
+    transform: translateY(calc(-100% - 24px));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+/* A popover drops into place from just above (and fades in, off the phone layout). */
+@keyframes m-pop-in {
   from {
     transform: translateY(-8px);
     opacity: 0;
@@ -201,28 +339,65 @@
     opacity: 1;
   }
 }
+@keyframes m-pop-in-moving {
+  from {
+    transform: translateY(-12px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes m-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 
-.animate-fadeIn,
-.m-fade-in {
+/* Desktop dialogs keep their fade; the phone layout never fades. */
+.animate-fadeIn {
   animation: m-fade-in 160ms ease-out both;
 }
+html.m-theme .animate-fadeIn {
+  animation: none;
+}
 .m-sheet-up {
-  animation: m-sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: m-sheet-up 360ms var(--m-settle, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 .m-screen-in {
-  animation: m-screen-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: m-screen-in 340ms var(--m-settle, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+.m-pop-in {
+  animation: m-pop-in 180ms ease-out both;
+}
+html.m-theme .m-pop-in {
+  animation: m-pop-in-moving 280ms var(--m-settle) both;
 }
 .m-toast-in {
-  animation: m-toast-in 180ms ease-out both;
+  animation: m-toast-in 320ms var(--m-settle, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+/* Pressing something presses it in, under the finger. */
+.m-press {
+  transition: transform 160ms var(--m-settle, ease-out);
+}
+.m-press:active {
+  transform: scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fadeIn,
-  .m-fade-in,
   .m-sheet-up,
   .m-screen-in,
-  .m-toast-in {
+  .m-toast-in,
+  .m-pop-in,
+  html.m-theme .m-pop-in {
     animation: none;
+  }
+  .m-press:active {
+    transform: none;
   }
 }
 
@@ -265,7 +440,7 @@
     border-right-width: 0;
     border-bottom-width: 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    animation: m-sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: m-sheet-up 360ms var(--m-settle, cubic-bezier(0.22, 1, 0.36, 1)) both;
   }
 
   /* Touch-sized controls and readable type inside sheets and dialogs. */
@@ -409,7 +584,7 @@
   padding: 2px 6px;
   border-radius: 6px;
   background: rgba(13, 17, 23, 0.9);
-  color: #e6edf3;
+  color: var(--color-ink);
   font: 500 11px/1.4 "JetBrains Mono", monospace;
   pointer-events: none;
   display: none;

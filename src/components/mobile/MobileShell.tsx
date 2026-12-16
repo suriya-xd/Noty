@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FC, ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { FC, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -8,31 +8,33 @@ import {
   ArrowLeftRight,
   ArrowUp,
   ArrowUpDown,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CloudOff,
   FilePlus,
   FileText,
   Folder,
   FolderInput,
-  FolderOpen,
   FolderPlus,
   Layers,
   Home,
   Inbox as InboxIcon,
   Image as ImageIcon,
-  LayoutDashboard,
   LayoutGrid,
   Link2,
   MoreHorizontal,
   MoreVertical,
+  PenLine,
   Pencil,
   Plus,
   Redo2,
   RefreshCw,
   Search,
+  Settings2,
   Trash2,
   Undo2,
   UploadCloud,
@@ -71,6 +73,8 @@ import { useNoteHierarchy } from "../../utils/useNoteHierarchy";
 import { dashboardItems, recordOpened, togglePin, useQuickAccess } from "../../utils/quickAccess";
 import type { DragItem, DropTarget } from "./useTreeDrag";
 import { ConfirmSheet, Sheet, SheetAction, TextPromptSheet } from "./mobileUi";
+import { PageStack, PushedScreen, inSidewaysScroller, place, settle } from "./gestures";
+import type { StackPage } from "./gestures";
 import { goBack, pushBackEntry, useBackLayer, useBackNavigation } from "../../utils/backNavigation";
 import type { HistoryStatus } from "../editorHistory";
 
@@ -152,7 +156,26 @@ interface TreeNode {
   children: TreeNode[];
 }
 
-type Tab = "dashboard" | "notes" | "sync";
+type Tab = "dashboard" | "notes";
+
+/**
+ * A page of the notes shelf: a folder's contents, or the notes a note links to (`chain`: the notes
+ * above it on the way there, so a loop of links doesn't go round forever).
+ */
+type Level = { kind: "folder"; path: string } | { kind: "links"; path: string; chain: string[] };
+
+const levelKey = (l: Level) => (l.kind === "folder" ? `f:${l.path}` : `l:${[...l.chain, l.path].join(">")}`);
+
+/** The pages from the top of the shelf down to a folder. */
+function chainTo(folder: string): Level[] {
+  const levels: Level[] = [{ kind: "folder", path: "" }];
+  let path = "";
+  for (const part of folder ? folder.split("/") : []) {
+    path = path ? `${path}/${part}` : part;
+    levels.push({ kind: "folder", path });
+  }
+  return levels;
+}
 
 function buildFileTree(entries: VaultEntry[]): TreeNode[] {
   const rootNodes: TreeNode[] = [];
@@ -194,7 +217,19 @@ function countNotes(node: TreeNode): number {
 const isCanvasPath = (p: string) => p.endsWith(".canvas");
 const fileExt = (name: string) => (name.endsWith(".canvas") ? ".canvas" : name.endsWith(".md") ? ".md" : "");
 const displayName = (name: string) => name.replace(/\.(md|canvas)$/, "");
+const baseName = (path: string) => path.split("/").pop() || path;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/**
+ * Bookcloth colours for folder spines, picked from the folder's name so a folder keeps its colour.
+ * Deep and dusty, so they read on the dark page without glowing.
+ */
+const SPINES = ["#7d3b33", "#3f5e4b", "#3a4d66", "#8c6b39", "#5b4636", "#4c5a5f", "#6b4a3a", "#55603a"];
+function spineColour(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return SPINES[h % SPINES.length];
+}
 
 // ---------------------------------------------------------------------------
 // Sync state → what to tell the user and which single action to offer
@@ -239,32 +274,32 @@ const TONE: Record<SyncTone, { text: string; dot: string; chip: string; iconWrap
   ok: {
     text: "text-emerald-400",
     dot: "bg-emerald-400",
-    chip: "bg-emerald-500/10 border-emerald-500/30 text-emerald-300",
+    chip: "bg-emerald-500/10 border-emerald-500/25 text-emerald-300",
     iconWrap: "bg-emerald-500/10 text-emerald-400",
   },
   warn: {
     text: "text-amber-400",
     dot: "bg-amber-400",
-    chip: "bg-amber-500/10 border-amber-500/30 text-amber-300",
+    chip: "bg-amber-500/10 border-amber-500/25 text-amber-300",
     iconWrap: "bg-amber-500/10 text-amber-400",
   },
   info: {
     text: "text-sky-400",
     dot: "bg-sky-400",
-    chip: "bg-sky-500/10 border-sky-500/30 text-sky-300",
+    chip: "bg-sky-500/10 border-sky-500/25 text-sky-300",
     iconWrap: "bg-sky-500/10 text-sky-400",
   },
   ahead: {
     text: "text-purple-300",
     dot: "bg-purple-400",
-    chip: "bg-purple-500/10 border-purple-500/30 text-purple-300",
+    chip: "bg-purple-500/10 border-purple-500/25 text-purple-300",
     iconWrap: "bg-purple-500/10 text-purple-300",
   },
   off: {
-    text: "text-[#8b949e]",
-    dot: "bg-[#6e7681]",
-    chip: "bg-[#21262d] border-[#30363d] text-[#c9d1d9]",
-    iconWrap: "bg-[#21262d] text-[#8b949e]",
+    text: "text-soft",
+    dot: "bg-muted",
+    chip: "bg-rule border-rule-2 text-ink-2",
+    iconWrap: "bg-rule text-soft",
   },
 };
 
@@ -281,14 +316,14 @@ const IconButton: FC<{
     type="button"
     aria-label={label}
     onClick={onClick}
-    className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-[#8b949e] active:bg-[#21262d] active:text-[#f0f6fc] transition-colors ${className}`}
+    className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-soft active:bg-rule active:text-ink-hi transition-colors ${className}`}
   >
     <Icon className="w-5 h-5" />
   </button>
 );
 
 const SectionLabel: FC<{ children: ReactNode }> = ({ children }) => (
-  <h3 className="px-1 pb-2 text-[13px] font-semibold text-[#8b949e]">{children}</h3>
+  <h3 className="px-1 pb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{children}</h3>
 );
 
 const SettingsRow: FC<{
@@ -300,25 +335,67 @@ const SettingsRow: FC<{
 }> = ({ icon: Icon, label, value, mono, onClick }) => {
   const body = (
     <>
-      <Icon className="w-5 h-5 text-[#8b949e] shrink-0" />
+      <Icon className="w-5 h-5 text-soft shrink-0" />
       <span className="flex-1 min-w-0">
-        <span className="block text-[15px] text-[#f0f6fc]">{label}</span>
-        {value && (
-          <span className={`block text-[13px] text-[#8b949e] truncate ${mono ? "font-mono" : ""}`}>{value}</span>
-        )}
+        <span className="block text-[15px] text-ink-hi">{label}</span>
+        {value && <span className={`block text-[13px] text-soft truncate ${mono ? "font-mono" : ""}`}>{value}</span>}
       </span>
-      {onClick && <ChevronRight className="w-4 h-4 text-[#6e7681] shrink-0" />}
+      {onClick && <ChevronRight className="w-4 h-4 text-muted shrink-0" />}
     </>
   );
   const cls = "w-full min-h-[60px] px-4 py-2.5 flex items-center gap-3.5 text-left";
   return onClick ? (
-    <button type="button" onClick={onClick} className={`${cls} active:bg-[#1c2128] transition-colors`}>
+    <button type="button" onClick={onClick} className={`${cls} active:bg-leaf-2 transition-colors`}>
       {body}
     </button>
   ) : (
     <div className={cls}>{body}</div>
   );
 };
+
+/** A small cloth swatch standing for a folder in lists. */
+const Spine: FC<{ name: string; className?: string }> = ({ name, className = "" }) => (
+  <span aria-hidden className={`w-2.5 h-6 rounded-[3px] shrink-0 ${className}`} style={{ backgroundColor: spineColour(name) }} />
+);
+
+/** A folder, drawn as a notebook standing on a shelf: a coloured cloth spine and a paper label. */
+const Notebook: FC<{
+  name: string;
+  meta: string;
+  onOpen: () => void;
+  onMenu?: () => void;
+  /** Props that make it a place to drop things into (and something to pick up). */
+  dropProps?: Record<string, unknown>;
+  highlight?: boolean;
+  dimmed?: boolean;
+}> = ({ name, meta, onOpen, onMenu, dropProps, highlight, dimmed }) => (
+  <div className={`relative min-w-0 select-none [-webkit-touch-callout:none] ${dimmed ? "opacity-40" : ""}`} {...dropProps}>
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`m-press w-full h-[108px] rounded-[14px] overflow-hidden bg-leaf border text-left flex ${
+        highlight ? "border-sky-400 ring-2 ring-sky-400/40" : "border-rule"
+      }`}
+    >
+      <span
+        aria-hidden
+        className="w-3 shrink-0 h-full"
+        style={{
+          backgroundColor: spineColour(name),
+          backgroundImage:
+            "linear-gradient(90deg, rgba(255,255,255,0.10), rgba(0,0,0,0) 40%, rgba(0,0,0,0.28)), repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0 2px, rgba(0,0,0,0) 2px 4px)",
+        }}
+      />
+      <span className="flex-1 min-w-0 pl-3 pr-9 py-3 flex flex-col justify-between">
+        <span className="font-headline text-[16px] leading-snug font-semibold text-ink-hi line-clamp-2 break-words">{name}</span>
+        <span className="text-[12px] text-soft truncate">{meta}</span>
+      </span>
+    </button>
+    {onMenu && (
+      <IconButton icon={MoreHorizontal} label={`Actions for folder ${name}`} onClick={onMenu} className="absolute top-0.5 right-0.5" />
+    )}
+  </div>
+);
 
 export const MobileShell: FC<MobileShellProps> = ({
   vaultPath,
@@ -352,13 +429,16 @@ export const MobileShell: FC<MobileShellProps> = ({
 }) => {
   const [tab, setTabState] = useState<Tab>("dashboard");
   const [query, setQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // ---- Back navigation -----------------------------------------------------
   // Android's Back returns to the previously visited page instead of closing the app (see
-  // utils/backNavigation). Tabs and notes keep a trail of where the user came from.
+  // utils/backNavigation). Tabs, shelf pages and notes keep a trail of where the user came from.
   useBackNavigation();
   const tabTrail = useRef<(() => void)[]>([]);
   const noteTrail = useRef<(() => void)[]>([]);
+  const levelTrail = useRef<(() => void)[]>([]);
 
   /** Shows a tab. Back returns to the tab before; the dashboard is home, so going there clears that trail. */
   const setTab = (next: Tab) => {
@@ -374,6 +454,11 @@ export const MobileShell: FC<MobileShellProps> = ({
       tabTrail.current.push(release);
     }
     setTabState(next);
+  };
+
+  useBackLayer(settingsOpen, () => setSettingsOpen(false));
+  const closeSettings = () => {
+    if (!goBack()) setSettingsOpen(false);
   };
 
   // Back from a note: to the note it was opened from (by a link), else to the page underneath.
@@ -403,20 +488,32 @@ export const MobileShell: FC<MobileShellProps> = ({
   };
 
   const keyboardOverlap = useKeyboardOverlap();
-  // Folders start closed; this holds the ones the user has opened.
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const isFolderCollapsed = (path: string) => !expanded.has(path);
-  /** Opens a folder and every folder above it, so it's actually visible. */
-  const expandFolder = (path: string) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      let p = path;
-      while (p) {
-        next.add(p);
-        p = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
-      }
-      return next;
-    });
+
+  // ---- The notes shelf: one page per folder (or per note's links) --------------------------
+  const [levels, setLevels] = useState<Level[]>(() => chainTo(""));
+  const top = levels[levels.length - 1];
+  /** The folder the shelf is showing (for a page of links: the folder of the note). */
+  const shelfFolder = top.kind === "folder" ? top.path : getParentPath(top.path);
+  const goToFolder = (path: string) => setLevels(chainTo(path));
+  const pushLevel = (level: Level) => setLevels((prev) => [...prev, level]);
+  const popTo = (index: number) => setLevels((prev) => prev.slice(0, Math.max(1, index + 1)));
+
+  // Back steps down the shelf one page at a time while the Notes tab is showing.
+  useEffect(() => {
+    if (tab !== "notes") {
+      releaseAll(levelTrail);
+      return;
+    }
+    const wanted = levels.length - 1;
+    while (levelTrail.current.length > wanted) levelTrail.current.pop()?.();
+    while (levelTrail.current.length < wanted) {
+      const release: () => void = pushBackEntry(() => {
+        levelTrail.current = levelTrail.current.filter((r) => r !== release);
+        setLevels((prev) => prev.slice(0, -1));
+      });
+      levelTrail.current.push(release);
+    }
+  }, [tab, levels.length]);
 
   const [customOrder, setCustomOrder] = useState<CustomOrderMap>(() => getStoredCustomOrder(vaultPath));
   const [sortMode, setSortModeState] = useState<SortMode>(() => getStoredSortMode(vaultPath));
@@ -445,7 +542,7 @@ export const MobileShell: FC<MobileShellProps> = ({
   const tone = TONE[sync.tone];
   const isSignedOut = !!status && !status.remote_url;
   const workspaceName = status?.branch || (isSignedOut ? "My notes" : "Choose workspace");
-  const account = useMemo(() => GitHubService.getStoredGitHubAuth(), [status?.remote_url, tab]);
+  const account = useMemo(() => GitHubService.getStoredGitHubAuth(), [status?.remote_url, settingsOpen]);
 
   const fileStatus = useMemo(() => {
     const map = new Map<string, "conflict" | "update" | "modified" | "new" | "waiting" | "incoming">();
@@ -464,7 +561,7 @@ export const MobileShell: FC<MobileShellProps> = ({
   const noteEntries = useMemo(() => withoutAssets(files), [files]);
   const assetCount = useMemo(() => assetFiles(files).length, [files]);
   const tree = useMemo(() => buildFileTree(noteEntries), [noteEntries]);
-  // Notes that link to other notes show them nested underneath (see utils/noteHierarchy).
+  // Notes that link to other notes show them on a page of their own (see utils/noteHierarchy).
   const hierarchy = useNoteHierarchy(noteEntries);
   // Pinned items, or the recently opened ones when nothing is pinned, head the dashboard.
   const quickAccess = useQuickAccess();
@@ -474,15 +571,6 @@ export const MobileShell: FC<MobileShellProps> = ({
     [quickAccess, noteEntries]
   );
   const listed = (nodes: TreeNode[]) => nodes.filter((n) => n.isDirectory || !hierarchy.nested.has(n.path));
-  // Like folders, a note's linked notes start closed; this holds the notes the user has opened.
-  const [openNotes, setOpenNotes] = useState<Set<string>>(new Set());
-  const toggleNote = (path: string) =>
-    setOpenNotes((prev) => {
-      const next = new Set(prev);
-      if (next.has(path)) next.delete(path);
-      else next.add(path);
-      return next;
-    });
   const sorted = useCallback(
     (nodes: TreeNode[], parent: string) => sortTreeNodes(nodes, parent, sortMode, customOrder),
     [sortMode, customOrder]
@@ -492,19 +580,26 @@ export const MobileShell: FC<MobileShellProps> = ({
     () => noteEntries.filter((f) => f.is_directory).map((f) => f.path).sort((a, b) => a.localeCompare(b)),
     [noteEntries]
   );
-  const noteCount = useMemo(() => noteEntries.filter((f) => !f.is_directory).length, [noteEntries]);
+
+  // If a page's folder or note goes away (deleted, renamed), the shelf steps back to one that exists.
+  useEffect(() => {
+    if (noteEntries.length === 0) return; // still loading, or an empty workspace
+    const exists = (p: string) => noteEntries.some((f) => f.path === p || f.path.startsWith(`${p}/`));
+    const firstGone = levels.findIndex((l) => l.path !== "" && !exists(l.path));
+    if (firstGone > 0) setLevels((prev) => prev.slice(0, firstGone));
+  }, [noteEntries, levels]);
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return noteEntries
-      .filter((f) => !f.is_directory && f.path.toLowerCase().includes(q))
-      .sort((a, b) => {
-        const an = a.name.toLowerCase().includes(q) ? 0 : 1;
-        const bn = b.name.toLowerCase().includes(q) ? 0 : 1;
-        return an - bn || a.path.localeCompare(b.path);
-      });
-  }, [noteEntries, query]);
+    if (!q) return { folders: [] as string[], notes: [] as VaultEntry[] };
+    const byName = (p: string) => (baseName(p).toLowerCase().includes(q) ? 0 : 1);
+    return {
+      folders: folders.filter((f) => baseName(f).toLowerCase().includes(q)).slice(0, 6),
+      notes: noteEntries
+        .filter((f) => !f.is_directory && f.path.toLowerCase().includes(q))
+        .sort((a, b) => byName(a.path) - byName(b.path) || a.path.localeCompare(b.path)),
+    };
+  }, [noteEntries, folders, query]);
 
   // ---- actions -----------------------------------------------------------
   const setSortMode = (mode: SortMode) => {
@@ -516,14 +611,6 @@ export const MobileShell: FC<MobileShellProps> = ({
     setCustomOrder(next);
     saveCustomOrder(vaultPath, next);
   };
-
-  const toggleFolder = (path: string) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(path)) next.delete(path);
-      else next.add(path);
-      return next;
-    });
 
   const runSyncAction = (action: SyncAction) => {
     if (action === "sync") onSync();
@@ -540,7 +627,6 @@ export const MobileShell: FC<MobileShellProps> = ({
       const ext = creating.type === "canvas" ? ".canvas" : ".md";
       onCreateFile(`${prefix}${raw.endsWith(ext) ? raw : raw + ext}`);
     }
-    if (creating.parent) expandFolder(creating.parent);
     setCreating(null);
   };
 
@@ -558,7 +644,7 @@ export const MobileShell: FC<MobileShellProps> = ({
   };
 
   const moveTo = (source: string, targetFolder: string) => {
-    const base = source.split("/").pop() || "";
+    const base = baseName(source);
     const newPath = targetFolder ? `${targetFolder}/${base}` : base;
     if (newPath !== source) {
       onRenameFile(source, newPath);
@@ -577,7 +663,8 @@ export const MobileShell: FC<MobileShellProps> = ({
   };
 
   // ---- drag to rearrange ---------------------------------------------------
-  const notesScrollRef = useRef<HTMLDivElement>(null);
+  /** The scrolling list of the page on top of the shelf (the drag scrolls it near its edges). */
+  const notesScrollRef = useRef<HTMLDivElement | null>(null);
 
   /** The contents of a folder ("" = top level) in the order shown on screen. */
   const childrenAt = (folder: string): TreeNode[] => {
@@ -610,13 +697,13 @@ export const MobileShell: FC<MobileShellProps> = ({
     }
     if (sortMode !== "custom") setSortMode("custom");
     applyOrder(plan.order);
-    if (target.position === "inside" && target.path) expandFolder(target.path);
   };
 
   const { drag, bindRow } = useTreeDrag({
     scrollRef: notesScrollRef,
-    isCollapsed: isFolderCollapsed,
-    onOpenFolder: expandFolder,
+    // Holding a dragged item over another folder (or a crumb) for a moment opens that page.
+    isCollapsed: (path) => path !== shelfFolder,
+    onOpenFolder: (path) => setLevels(chainTo(path)),
     onDrop: (item, target) => void handleTreeDrop(item, target),
   });
 
@@ -627,20 +714,15 @@ export const MobileShell: FC<MobileShellProps> = ({
     return (
       <span
         aria-hidden
-        className={`pointer-events-none absolute left-2 right-2 h-[3px] rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] ${
+        className={`pointer-events-none absolute left-2 right-2 h-[3px] rounded-full bg-sky-400 ${
           t.position === "before" ? "-top-[2px]" : "-bottom-[2px]"
         }`}
       />
     );
   };
-  const rowDragClass = (path: string) =>
-    drag?.path === path
-      ? "opacity-40"
-      : drag?.target?.path === path && drag.target.position === "inside"
-      ? "bg-sky-500/15 ring-1 ring-inset ring-sky-400/60 rounded-xl"
-      : "";
+  const isDropInside = (path: string) => drag?.target?.path === path && drag.target.position === "inside";
 
-  // ---- notes list --------------------------------------------------------
+  // ---- rows --------------------------------------------------------------
   const StatusDot: FC<{ path: string }> = ({ path }) => {
     const s = fileStatus.get(path);
     if (!s) return null;
@@ -655,135 +737,88 @@ export const MobileShell: FC<MobileShellProps> = ({
     return <span role="img" aria-label={cfg.label} className={`w-2 h-2 rounded-full shrink-0 ${cfg.cls}`} />;
   };
 
+  const noteGlyph = (name: string, accent = false) =>
+    isCanvasPath(name) ? (
+      <LayoutGrid className="w-5 h-5 text-purple-400 shrink-0" />
+    ) : (
+      <FileText className={`w-5 h-5 shrink-0 ${accent ? "text-sky-400" : "text-soft"}`} />
+    );
+
   /**
-   * @param ancestors notes above this row when it's drawn under a note linking to it; such a row
-   *   isn't a place in the folder, so nothing can be dropped next to it.
+   * A note on a shelf page: a ruled line with its title. A note that links to others says how many,
+   * and that opens a page of them.
+   * @param chain notes above this one on a page of links (such a row isn't a place in a folder,
+   *   so nothing can be dropped next to it or picked up from it); null in a folder.
    */
-  const renderNode = (
-    node: TreeNode,
-    depth: number,
-    siblings: TreeNode[],
-    ancestors: ReadonlySet<string> | null = null
-  ): ReactNode => {
-    const indent = { paddingLeft: 4 + depth * 20 };
-    const openMenu = () => setItemSheet({ node, siblings });
-
-    if (node.isDirectory) {
-      const isCollapsed = isFolderCollapsed(node.path);
-      const children = sorted(node.children, node.path);
-      return (
-        <li key={node.path}>
-          <div
-            className={`relative flex items-center select-none [-webkit-touch-callout:none] transition-colors ${rowDragClass(node.path)}`}
-            style={indent}
-            data-drop-path={node.path}
-            data-drop-dir=""
-            {...bindRow({ path: node.path, name: node.name, isDir: true })}
-          >
-            {dropLine(node.path)}
-            <button
-              type="button"
-              onClick={() => {
-                if (isCollapsed) recordOpened(node.path, true);
-                toggleFolder(node.path);
-              }}
-              aria-expanded={!isCollapsed}
-              className="flex-1 min-w-0 min-h-[52px] flex items-center gap-2.5 pl-2 pr-1 rounded-xl text-left active:bg-[#161b22] transition-colors"
-            >
-              <ChevronRight
-                className={`w-4 h-4 text-[#6e7681] shrink-0 transition-transform ${isCollapsed ? "" : "rotate-90"}`}
-              />
-              {isCollapsed ? (
-                <Folder className="w-5 h-5 text-amber-400/90 shrink-0" />
-              ) : (
-                <FolderOpen className="w-5 h-5 text-amber-400 shrink-0" />
-              )}
-              <span className="flex-1 min-w-0 truncate text-[16px] font-medium text-[#f0f6fc]">{node.name}</span>
-              <span className="text-[13px] text-[#6e7681] tabular-nums shrink-0">{countNotes(node)}</span>
-            </button>
-            <IconButton icon={MoreHorizontal} label={`Actions for folder ${node.name}`} onClick={openMenu} />
-          </div>
-          {!isCollapsed &&
-            (children.length === 0 ? (
-              <div className="flex items-center min-h-[44px] text-[14px] text-[#6e7681]" style={{ paddingLeft: 56 + depth * 20 }}>
-                <span>Empty folder</span>
-                <button
-                  type="button"
-                  onClick={() => setCreating({ type: "note", parent: node.path })}
-                  className="ml-2 px-2 h-11 text-sky-400 font-medium active:text-sky-300"
-                >
-                  Add a note
-                </button>
-              </div>
-            ) : (
-              <ul>{listed(children).map((c) => renderNode(c, depth + 1, children))}</ul>
-            ))}
-        </li>
-      );
-    }
-
-    const canvas = isCanvasPath(node.name);
-    const linked = ancestors !== null;
-    const linkedChildren = childrenOnBranch(hierarchy, node.path, ancestors ?? new Set());
-    const notesOpen = openNotes.has(node.path);
-    const parentPath = linked ? [...ancestors].pop() : undefined;
-    const folderOf = (p: string) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
-    // A linked note from another folder says where it lives.
-    const elsewhere =
-      parentPath !== undefined && folderOf(parentPath) !== folderOf(node.path) ? folderOf(node.path) || "Top level" : null;
-    const childAncestors = new Set([...(ancestors ?? []), node.path]);
+  const noteRow = (node: TreeNode, siblings: TreeNode[], chain: string[] | null, context?: string) => {
+    const linked = childrenOnBranch(hierarchy, node.path, new Set(chain ?? []));
+    const inFolder = chain === null;
     return (
       <li key={node.path}>
         <div
-          className={`relative flex items-center select-none [-webkit-touch-callout:none] transition-colors ${
-            linked && drag?.path !== node.path ? "" : rowDragClass(node.path)
-          }`}
-          style={indent}
-          data-drop-path={linked ? undefined : node.path}
-          {...bindRow({ path: node.path, name: node.name, isDir: false })}
+          className={`relative flex items-center select-none [-webkit-touch-callout:none] ${drag?.path === node.path ? "opacity-40" : ""}`}
+          data-drop-path={inFolder ? node.path : undefined}
+          {...(inFolder ? bindRow({ path: node.path, name: node.name, isDir: false }) : {})}
         >
-          {!linked && dropLine(node.path)}
-          {linkedChildren.length > 0 && (
-            <button
-              type="button"
-              onClick={() => toggleNote(node.path)}
-              aria-expanded={notesOpen}
-              aria-label={`${notesOpen ? "Hide" : "Show"} ${plural(linkedChildren.length, "linked note")}`}
-              className="w-[34px] min-h-[52px] pl-2 flex items-center shrink-0 rounded-xl active:bg-[#161b22]"
-            >
-              <ChevronRight className={`w-4 h-4 text-[#6e7681] transition-transform ${notesOpen ? "rotate-90" : ""}`} />
-            </button>
-          )}
+          {inFolder && dropLine(node.path)}
           <button
             type="button"
             onClick={() => openFile(node.path)}
-            className={`flex-1 min-w-0 min-h-[52px] flex items-center gap-2.5 pr-1 rounded-xl text-left active:bg-[#161b22] transition-colors ${
-              linkedChildren.length > 0 ? "" : "pl-2"
-            }`}
+            className="flex-1 min-w-0 min-h-[58px] px-1 flex items-center gap-3 text-left active:bg-leaf rounded-lg transition-colors"
           >
-            {linkedChildren.length === 0 && <span className="w-4 shrink-0" />}
-            {canvas ? (
-            <LayoutGrid className="w-5 h-5 text-purple-400 shrink-0" />
-          ) : (
-            <FileText className="w-5 h-5 text-[#8b949e] shrink-0" />
-          )}
-            <span className="min-w-0 truncate text-[16px] text-[#e6edf3]">{displayName(node.name)}</span>
-            {elsewhere && <span className="min-w-0 truncate text-[13px] text-[#6e7681]">{elsewhere}</span>}
-            <span className="flex-1" />
+            {noteGlyph(node.name)}
+            <span className="flex-1 min-w-0">
+              <span className="block truncate text-[16px] text-ink">{displayName(node.name)}</span>
+              {context && <span className="block truncate text-[12px] text-muted">{context}</span>}
+            </span>
             <StatusDot path={node.path} />
           </button>
-          <IconButton icon={MoreHorizontal} label={`Actions for ${displayName(node.name)}`} onClick={openMenu} />
+          {linked.length > 0 && (
+            <button
+              type="button"
+              onClick={() => pushLevel({ kind: "links", path: node.path, chain: chain ?? [] })}
+              aria-label={`${plural(linked.length, "linked note")} under ${displayName(node.name)}`}
+              className="h-11 pl-2.5 pr-1.5 rounded-full flex items-center text-[13px] font-medium text-sky-400 active:bg-leaf shrink-0"
+            >
+              <Link2 className="w-3.5 h-3.5 mr-1" />
+              {linked.length}
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
+          <IconButton icon={MoreHorizontal} label={`Actions for ${displayName(node.name)}`} onClick={() => setItemSheet({ node, siblings })} />
         </div>
-        {notesOpen && linkedChildren.length > 0 && (
-          <ul>
-            {linkedChildren.map((c) =>
-              renderNode({ path: c, name: c.split("/").pop() || c, isDirectory: false, children: [] }, depth + 1, [], childAncestors)
-            )}
-          </ul>
-        )}
       </li>
     );
   };
+
+  const folderMeta = (node: TreeNode) => {
+    const count = countNotes(node);
+    const subfolders = node.children.filter((c) => c.isDirectory).length;
+    if (count === 0 && subfolders === 0) return "Empty";
+    return [count > 0 ? plural(count, "note") : "", subfolders > 0 ? plural(subfolders, "folder") : ""].filter(Boolean).join(" · ");
+  };
+
+  const notebook = (node: TreeNode, siblings: TreeNode[]) => (
+    <li key={node.path} className="min-w-0">
+      <Notebook
+        name={node.name}
+        meta={folderMeta(node)}
+        onOpen={() => {
+          recordOpened(node.path, true);
+          pushLevel({ kind: "folder", path: node.path });
+        }}
+        onMenu={() => setItemSheet({ node, siblings })}
+        highlight={isDropInside(node.path)}
+        dimmed={drag?.path === node.path}
+        dropProps={{
+          "data-drop-path": node.path,
+          "data-drop-dir": "",
+          "data-drop-into": "",
+          ...bindRow({ path: node.path, name: node.name, isDir: true }),
+        }}
+      />
+    </li>
+  );
 
   const rootNodes = sorted(tree, "");
   const sortLabel = sortMode === "custom" ? "Custom order" : sortMode === "alpha-asc" ? "Name A–Z" : "Name Z–A";
@@ -791,8 +826,8 @@ export const MobileShell: FC<MobileShellProps> = ({
   const syncChip = (
     <button
       type="button"
-      onClick={() => setTab("sync")}
-      aria-label={`Sync status: ${sync.headline}`}
+      onClick={() => setSettingsOpen(true)}
+      aria-label={`Sync status: ${sync.headline}. Open sync and settings`}
       className={`h-9 px-3 rounded-full border flex items-center gap-2 text-[13px] font-medium shrink-0 ${tone.chip}`}
     >
       {isLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <span className={`w-2 h-2 rounded-full ${tone.dot}`} />}
@@ -802,14 +837,14 @@ export const MobileShell: FC<MobileShellProps> = ({
 
   // ---- dashboard tab -----------------------------------------------------
   const topFolders = rootNodes.filter((n) => n.isDirectory);
-  const topFiles = rootNodes.filter((n) => !n.isDirectory);
-  const markdownCount = files.filter((f) => !f.is_directory && f.path.endsWith(".md")).length;
-  const canvasCount = files.filter((f) => !f.is_directory && isCanvasPath(f.path)).length;
+  const topFiles = listed(rootNodes).filter((n) => !n.isDirectory);
+  const markdownCount = noteEntries.filter((f) => !f.is_directory && f.path.endsWith(".md")).length;
+  const canvasCount = noteEntries.filter((f) => !f.is_directory && isCanvasPath(f.path)).length;
   const hasTopCanvas = topFiles.some((n) => isCanvasPath(n.name));
 
   const openFolder = (path: string) => {
     recordOpened(path, true);
-    expandFolder(path);
+    goToFolder(path);
     setQuery("");
     setTab("notes");
   };
@@ -820,96 +855,71 @@ export const MobileShell: FC<MobileShellProps> = ({
     if (folderRequest) openFolderRef.current(folderRequest.path);
   }, [folderRequest]);
 
+  const summaryLine = [
+    plural(markdownCount, "note"),
+    plural(folders.length, "folder"),
+    canvasCount > 0 ? `${canvasCount} ${canvasCount === 1 ? "canvas" : "canvases"}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   const dashboardTab = (
     <>
-      <header className="pt-safe bg-[#0d1117] shrink-0">
-        <div className="h-14 pl-4 pr-3 flex items-center justify-between gap-3">
+      <header className="pt-safe shrink-0">
+        <div className="h-14 pl-4 pr-2 flex items-center gap-2">
           <button
             type="button"
             onClick={account ? onOpenWorkspaces : onOpenOnboarding}
-            className="min-w-0 h-11 -ml-2 px-2 rounded-xl flex items-center gap-1.5 active:bg-[#161b22]"
+            className="min-w-0 h-11 -ml-2 px-2 rounded-xl flex items-center gap-1.5 active:bg-leaf"
             aria-label={`Workspace ${workspaceName}. Switch workspace`}
           >
-            <span className="font-headline text-[22px] font-semibold text-[#f0f6fc] truncate">{workspaceName}</span>
-            <ChevronDown className="w-4 h-4 text-[#8b949e] shrink-0 mt-1" />
+            <span className="font-headline text-[23px] font-semibold text-ink-hi truncate">{workspaceName}</span>
+            <ChevronDown className="w-4 h-4 text-soft shrink-0 mt-1" />
           </button>
+          <span className="flex-1" />
           {syncChip}
+          <IconButton icon={Settings2} label="Sync and settings" onClick={() => setSettingsOpen(true)} />
         </div>
+        <p className="px-4 -mt-1 pb-3 text-[13px] text-soft">{summaryLine}</p>
       </header>
 
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-24 space-y-6">
-        {/* Workspace at a glance */}
-        <section aria-label="Workspace summary" className="grid grid-cols-3 gap-2.5">
-          {[
-            { value: String(markdownCount), label: markdownCount === 1 ? "Note" : "Notes" },
-            { value: String(folders.length), label: folders.length === 1 ? "Folder" : "Folders" },
-            canvasCount > 0
-              ? { value: String(canvasCount), label: canvasCount === 1 ? "Canvas" : "Canvases" }
-              : { value: status?.branch || "None", label: "Workspace", mono: true },
-          ].map((stat) => (
-            <div key={stat.label} className="rounded-2xl bg-[#161b22] border border-[#21262d] px-3.5 py-3 min-w-0">
-              <div
-                className={`text-[#f0f6fc] font-semibold truncate ${
-                  "mono" in stat ? "font-mono text-[17px] leading-7" : "font-headline text-[22px] leading-7"
-                }`}
-              >
-                {stat.value}
-              </div>
-              <div className="text-[13px] text-[#8b949e]">{stat.label}</div>
-            </div>
-          ))}
-        </section>
-
-        <section className="flex gap-2.5">
-          <button
-            type="button"
-            onClick={() => setCreating({ type: "note", parent: "" })}
-            className="flex-1 h-12 rounded-xl bg-sky-500 text-[#04121d] text-[15px] font-semibold flex items-center justify-center gap-2 active:bg-sky-400"
-          >
-            <FilePlus className="w-[18px] h-[18px]" />
-            <span>New note</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCreating({ type: "folder", parent: "" })}
-            className="flex-1 h-12 rounded-xl bg-[#161b22] border border-[#30363d] text-[#f0f6fc] text-[15px] font-medium flex items-center justify-center gap-2 active:bg-[#21262d]"
-          >
-            <FolderPlus className="w-[18px] h-[18px] text-amber-400" />
-            <span>New folder</span>
-          </button>
-        </section>
-
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-8 space-y-7">
         {rootNodes.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[#30363d] px-5 py-8 text-center text-[15px] text-[#8b949e]">
-            This workspace is empty. Create a note to get started.
-          </p>
+          <div className="pt-16 flex flex-col items-center text-center">
+            <BookOpen className="w-8 h-8 text-soft" />
+            <p className="font-headline text-[20px] font-semibold text-ink-hi mt-4">A blank notebook</p>
+            <p className="text-[15px] text-soft mt-1.5 max-w-[270px]">
+              Notes are plain Markdown files stored on this device. Start one here, or jot a rough note with the pen below.
+            </p>
+            <button
+              type="button"
+              onClick={() => setCreating({ type: "note", parent: "" })}
+              className="m-press mt-6 h-12 px-6 rounded-xl bg-sky-500 text-on-accent text-[15px] font-semibold"
+            >
+              Write your first note
+            </button>
+          </div>
         ) : (
           <>
             {quick.items.length > 0 && (
               <section aria-label={quick.kind === "pinned" ? "Pinned" : "Recently opened"}>
                 <SectionLabel>{quick.kind === "pinned" ? "Pinned" : "Recently opened"}</SectionLabel>
-                <ul className="rounded-2xl bg-[#161b22] border border-[#21262d] divide-y divide-[#21262d] overflow-hidden">
+                <ul className="rounded-2xl bg-leaf border border-rule overflow-hidden m-ruled">
                   {quick.items.map((item) => {
-                    const name = item.path.split("/").pop() || item.path;
-                    const parent = item.path.includes("/") ? item.path.slice(0, item.path.lastIndexOf("/")) : "";
+                    const name = baseName(item.path);
+                    const parent = getParentPath(item.path);
                     const canvas = !item.isFolder && isCanvasPath(name);
                     return (
                       <li key={item.path}>
                         <button
                           type="button"
                           onClick={() => (item.isFolder ? openFolder(item.path) : openFile(item.path))}
-                          className="w-full min-h-[60px] px-4 py-2 flex items-center gap-3 text-left active:bg-[#1c2128]"
+                          className="w-full min-h-[60px] px-4 py-2 flex items-center gap-3 text-left active:bg-leaf-2"
                         >
-                          {item.isFolder ? (
-                            <Folder className="w-5 h-5 text-amber-400 shrink-0" />
-                          ) : canvas ? (
-                            <LayoutGrid className="w-5 h-5 text-purple-400 shrink-0" />
-                          ) : (
-                            <FileText className="w-5 h-5 text-sky-400 shrink-0" />
-                          )}
+                          {item.isFolder ? <Spine name={name} className="mx-[5px]" /> : noteGlyph(name, true)}
                           <span className="flex-1 min-w-0">
-                            <span className="block truncate text-[16px] text-[#f0f6fc]">{displayName(name)}</span>
-                            <span className="block truncate text-[13px] text-[#8b949e]">
+                            <span className="block truncate text-[16px] text-ink-hi">{displayName(name)}</span>
+                            <span className="block truncate text-[13px] text-soft">
                               {item.isFolder ? "Folder" : canvas ? "Canvas" : "Note"}
                               {parent ? ` · ${parent}` : ""}
                             </span>
@@ -917,7 +927,7 @@ export const MobileShell: FC<MobileShellProps> = ({
                           {quick.kind === "pinned" ? (
                             <Pin aria-label="Pinned" className="w-4 h-4 text-sky-400 fill-current shrink-0" />
                           ) : (
-                            <Clock aria-hidden className="w-4 h-4 text-[#6e7681] shrink-0" />
+                            <Clock aria-hidden className="w-4 h-4 text-muted shrink-0" />
                           )}
                         </button>
                       </li>
@@ -925,7 +935,7 @@ export const MobileShell: FC<MobileShellProps> = ({
                   })}
                 </ul>
                 {quick.kind === "recent" && (
-                  <p className="mt-2 px-1 text-[13px] text-[#6e7681]">Pin a note or folder from its ⋯ menu to keep it here.</p>
+                  <p className="mt-2 px-1 text-[13px] text-muted">Pin a note or folder from its ⋯ menu to keep it here.</p>
                 )}
               </section>
             )}
@@ -934,32 +944,19 @@ export const MobileShell: FC<MobileShellProps> = ({
               <section>
                 <SectionLabel>Folders</SectionLabel>
                 <ul className="grid grid-cols-2 gap-2.5">
-                  {topFolders.map((folder) => {
-                    const count = countNotes(folder);
-                    return (
-                      <li key={folder.path} className="min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => openFolder(folder.path)}
-                          className="w-full min-h-[76px] rounded-2xl bg-[#161b22] border border-[#21262d] p-3.5 text-left active:bg-[#1c2128]"
-                        >
-                          <Folder className="w-5 h-5 text-amber-400" />
-                          <span className="block mt-2 text-[15px] font-medium text-[#f0f6fc] truncate">{folder.name}</span>
-                          <span className="block text-[13px] text-[#8b949e]">
-                            {count === 0 ? "Empty" : plural(count, "item")}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
+                  {topFolders.map((folder) => (
+                    <li key={folder.path} className="min-w-0">
+                      <Notebook name={folder.name} meta={folderMeta(folder)} onOpen={() => openFolder(folder.path)} />
+                    </li>
+                  ))}
                 </ul>
               </section>
             )}
 
             {topFiles.length > 0 && (
               <section>
-                <SectionLabel>{hasTopCanvas ? "Notes & canvases" : "Notes"}</SectionLabel>
-                <ul className="rounded-2xl bg-[#161b22] border border-[#21262d] divide-y divide-[#21262d] overflow-hidden">
+                <SectionLabel>{hasTopCanvas ? "Loose notes & canvases" : "Loose notes"}</SectionLabel>
+                <ul className="rounded-2xl bg-leaf border border-rule overflow-hidden m-ruled">
                   {topFiles.map((note) => {
                     const canvas = isCanvasPath(note.name);
                     const incoming = backlinksGraph.getBacklinks(note.path).length;
@@ -969,21 +966,17 @@ export const MobileShell: FC<MobileShellProps> = ({
                         <button
                           type="button"
                           onClick={() => openFile(note.path)}
-                          className="w-full min-h-[64px] px-4 py-2.5 flex items-center gap-3 text-left active:bg-[#1c2128]"
+                          className="w-full min-h-[64px] px-4 py-2.5 flex items-center gap-3 text-left active:bg-leaf-2"
                         >
-                          {canvas ? (
-                            <LayoutGrid className="w-5 h-5 text-purple-400 shrink-0" />
-                          ) : (
-                            <FileText className="w-5 h-5 text-sky-400 shrink-0" />
-                          )}
+                          {noteGlyph(note.name, true)}
                           <span className="flex-1 min-w-0">
-                            <span className="block truncate text-[16px] text-[#f0f6fc]">{displayName(note.name)}</span>
-                            <span className="block text-[13px] text-[#8b949e]">
+                            <span className="block truncate text-[16px] text-ink-hi">{displayName(note.name)}</span>
+                            <span className="block text-[13px] text-soft">
                               {canvas ? "Canvas" : `${incoming} linking here · ${plural(outgoing, "link")} out`}
                             </span>
                           </span>
                           <StatusDot path={note.path} />
-                          <ChevronRight className="w-4 h-4 text-[#6e7681] shrink-0" />
+                          <ChevronRight className="w-4 h-4 text-muted shrink-0" />
                         </button>
                       </li>
                     );
@@ -994,8 +987,11 @@ export const MobileShell: FC<MobileShellProps> = ({
 
             <button
               type="button"
-              onClick={() => setTab("notes")}
-              className="w-full h-12 rounded-xl text-[15px] font-medium text-sky-400 active:bg-[#161b22]"
+              onClick={() => {
+                goToFolder("");
+                setTab("notes");
+              }}
+              className="w-full h-12 rounded-xl text-[15px] font-medium text-sky-400 active:bg-leaf"
             >
               Browse all notes
             </button>
@@ -1005,180 +1001,324 @@ export const MobileShell: FC<MobileShellProps> = ({
     </>
   );
 
-  const notesTab = (
-    <>
-      <header className="pt-safe bg-[#0d1117] shrink-0">
-        <div className="h-14 pl-4 pr-3 flex items-center justify-between gap-3">
-          <h1 className="font-headline text-[22px] font-semibold text-[#f0f6fc]">Notes</h1>
-          {syncChip}
-        </div>
-        <div className="px-4 pb-3">
-          <div className="h-11 rounded-xl bg-[#161b22] border border-[#21262d] focus-within:border-sky-500 flex items-center gap-2.5 px-3.5">
-            <Search className="w-[18px] h-[18px] text-[#6e7681] shrink-0" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search notes"
-              aria-label="Search notes"
-              enterKeyHint="search"
-              className="flex-1 min-w-0 bg-transparent text-[#f0f6fc] placeholder:text-[#6e7681] outline-none select-text [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setQuery("")}
-                className="w-11 h-11 -mr-3.5 flex items-center justify-center text-[#8b949e]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+  // ---- notes tab: the shelf ------------------------------------------------
+  const levelTitle = (l: Level) => (l.kind === "folder" ? (l.path ? baseName(l.path) : "Notes") : displayName(baseName(l.path)));
 
-      <div ref={notesScrollRef} className="flex-1 overflow-y-auto overscroll-contain px-2 pb-28">
-        {query.trim() ? (
-          searchResults.length === 0 ? (
-            <div className="px-6 pt-16 text-center">
-              <p className="text-[16px] text-[#f0f6fc] font-medium">No notes match “{query.trim()}”</p>
-              <p className="text-[14px] text-[#8b949e] mt-1.5">Search looks at note names and folder paths.</p>
-            </div>
-          ) : (
-            <ul>
-              <li className="px-3 pb-1 text-[13px] text-[#8b949e]">{plural(searchResults.length, "result")}</li>
-              {searchResults.map((f) => {
-                const parent = getParentPath(f.path);
-                return (
-                  <li key={f.path}>
-                    <button
-                      type="button"
-                      onClick={() => openFile(f.path)}
-                      className="w-full min-h-[56px] px-3 rounded-xl flex items-center gap-3 text-left active:bg-[#161b22]"
-                    >
-                      {isCanvasPath(f.name) ? (
-                        <LayoutGrid className="w-5 h-5 text-purple-400 shrink-0" />
-                      ) : (
-                        <FileText className="w-5 h-5 text-[#8b949e] shrink-0" />
-                      )}
-                      <span className="flex-1 min-w-0">
-                        <span className="block truncate text-[16px] text-[#e6edf3]">{displayName(f.name)}</span>
-                        {parent && <span className="block truncate text-[13px] text-[#6e7681]">{parent}</span>}
-                      </span>
-                      <StatusDot path={f.path} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )
-        ) : rootNodes.length === 0 ? (
-          <div className="px-6 pt-20 flex flex-col items-center text-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#161b22] border border-[#21262d] flex items-center justify-center">
-              <FileText className="w-6 h-6 text-sky-400" />
-            </div>
-            <p className="font-headline text-[19px] font-semibold text-[#f0f6fc] mt-5">No notes yet</p>
-            <p className="text-[15px] text-[#8b949e] mt-1.5 max-w-[260px]">
-              Notes are plain Markdown files stored on this device.
+  /** The way back up: every page under this one, as tappable crumbs (and places to drop things). */
+  const crumbs = (index: number) => (
+    <nav aria-label="Path" className="flex items-center min-w-0 -ml-2 overflow-x-auto no-scrollbar">
+      {levels.slice(0, index).map((l, i) => {
+        const isFolder = l.kind === "folder";
+        const dropAttrs = isFolder
+          ? l.path
+            ? { "data-drop-path": l.path, "data-drop-dir": "", "data-drop-into": "" }
+            : { "data-drop-path": "", "data-drop-root": "" }
+          : {};
+        const hot =
+          isFolder && !!drag && (l.path ? isDropInside(l.path) : drag.target?.path === "" && drag.target.position === "inside");
+        return (
+          <span key={levelKey(l)} className="flex items-center shrink-0">
+            {i > 0 && <ChevronRight aria-hidden className="w-3.5 h-3.5 text-faint shrink-0" />}
+            <button
+              type="button"
+              onClick={() => popTo(i)}
+              {...dropAttrs}
+              className={`h-11 px-2 rounded-lg flex items-center gap-1 text-[14px] max-w-[42vw] active:bg-leaf ${
+                hot ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/60" : i === index - 1 ? "text-ink-2" : "text-soft"
+              }`}
+            >
+              {i === 0 && <ChevronLeft aria-hidden className="w-4 h-4 -ml-1 shrink-0" />}
+              <span className="truncate">{levelTitle(l)}</span>
+            </button>
+          </span>
+        );
+      })}
+    </nav>
+  );
+
+  const shelfPage = (level: Level, index: number): ReactNode => {
+    const isTop = index === levels.length - 1;
+    const scrollRef = isTop
+      ? (node: HTMLDivElement | null) => {
+          if (node) notesScrollRef.current = node;
+        }
+      : undefined;
+
+    let body: ReactNode;
+    let meta: string;
+    let titleAction: ReactNode = null;
+
+    if (level.kind === "folder") {
+      const children = childrenAt(level.path);
+      const subfolders = children.filter((c) => c.isDirectory);
+      const notes = listed(children).filter((c) => !c.isDirectory);
+      meta =
+        [notes.length > 0 || subfolders.length === 0 ? plural(notes.length, "note") : "", subfolders.length > 0 ? plural(subfolders.length, "folder") : ""]
+          .filter(Boolean)
+          .join(" · ");
+      titleAction = (
+        <button
+          type="button"
+          onClick={() => setSortSheetOpen(true)}
+          className="h-11 -mr-2 px-2.5 rounded-lg flex items-center gap-1.5 text-[13px] font-medium text-soft active:bg-leaf shrink-0"
+        >
+          <ArrowUpDown className="w-3.5 h-3.5" />
+          <span>{sortLabel}</span>
+        </button>
+      );
+      body =
+        children.length === 0 ? (
+          <div className="pt-14 px-4 flex flex-col items-center text-center">
+            <BookOpen className="w-7 h-7 text-soft" />
+            <p className="font-headline text-[18px] font-semibold text-ink-hi mt-4">
+              {level.path ? "Nothing in this folder yet" : "No notes yet"}
+            </p>
+            <p className="text-[15px] text-soft mt-1.5 max-w-[260px]">
+              {level.path ? "Notes made with New while you're here land in this folder." : "Notes are plain Markdown files stored on this device."}
             </p>
             <button
               type="button"
-              onClick={() => setCreating({ type: "note", parent: "" })}
-              className="mt-6 h-12 px-6 rounded-xl bg-sky-500 text-[#04121d] text-[15px] font-semibold active:bg-sky-400"
+              onClick={() => setCreating({ type: "note", parent: level.path })}
+              className="m-press mt-6 h-12 px-6 rounded-xl bg-sky-500 text-on-accent text-[15px] font-semibold"
             >
-              Write your first note
+              {level.path ? "Add a note here" : "Write your first note"}
             </button>
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between pl-3 pr-1">
-              <span className="text-[13px] text-[#8b949e]">{plural(noteCount, canvasCount > 0 ? "item" : "note")}</span>
-              <button
-                type="button"
-                onClick={() => setSortSheetOpen(true)}
-                className="h-11 px-2.5 rounded-lg flex items-center gap-1.5 text-[13px] font-medium text-[#8b949e] active:bg-[#161b22]"
-              >
-                <ArrowUpDown className="w-3.5 h-3.5" />
-                <span>{sortLabel}</span>
-              </button>
+            {subfolders.length > 0 && (
+              <section className="pt-1">
+                <SectionLabel>Folders</SectionLabel>
+                <ul className="grid grid-cols-2 gap-2.5">{subfolders.map((f) => notebook(f, children))}</ul>
+              </section>
+            )}
+            {notes.length > 0 && (
+              <section className={subfolders.length > 0 ? "pt-6" : "pt-1"}>
+                <SectionLabel>{notes.some((n) => isCanvasPath(n.name)) ? "Notes & canvases" : "Notes"}</SectionLabel>
+                <ul className="m-ruled border-y border-rule">{notes.map((n) => noteRow(n, children, null))}</ul>
+              </section>
+            )}
+            {isTop && !drag && (children.length > 1 || index > 0) && (
+              <p className="px-1 pt-4 text-[13px] text-muted">
+                Hold an item to move it.{index > 0 ? " Swipe right to go back." : ""}
+              </p>
+            )}
+          </>
+        );
+    } else {
+      const linked = childrenOnBranch(hierarchy, level.path, new Set(level.chain));
+      const chain = [...level.chain, level.path];
+      const folderOf = getParentPath(level.path);
+      meta = `${plural(linked.length, "note")} linked from it`;
+      body = (
+        <>
+          <button
+            type="button"
+            onClick={() => openFile(level.path)}
+            className="m-press w-full h-12 rounded-xl bg-leaf border border-rule text-ink-hi text-[15px] font-medium flex items-center justify-center gap-2"
+          >
+            <FileText className="w-[18px] h-[18px] text-sky-400" />
+            Open this note
+          </button>
+          <section className="pt-6">
+            <SectionLabel>Linked notes</SectionLabel>
+            <ul className="m-ruled border-y border-rule">
+              {linked.map((p) => {
+                // A linked note from another folder says where it lives.
+                const elsewhere = getParentPath(p) !== folderOf ? getParentPath(p) || "Top level" : undefined;
+                return noteRow({ path: p, name: baseName(p), isDirectory: false, children: [] }, [], chain, elsewhere);
+              })}
+            </ul>
+          </section>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <header className="pt-safe shrink-0">
+          <div className="h-12 pl-4 pr-3 flex items-center justify-between gap-2">
+            {index === 0 ? <span /> : crumbs(index)}
+            {index === 0 && syncChip}
+          </div>
+          <div className="px-4 pb-3 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="font-headline text-[28px] leading-tight font-semibold text-ink-hi break-words line-clamp-2">
+                {levelTitle(level)}
+              </h1>
+              <p className="text-[13px] text-soft mt-0.5">{meta}</p>
             </div>
-            <ul>{listed(rootNodes).map((n) => renderNode(n, 0, rootNodes))}</ul>
-            {drag ? (
-              // Dropping here takes an item out of its folder, to the end of the top level.
-              <div
-                data-drop-path=""
-                data-drop-root=""
-                className={`mt-2 mx-1 h-14 rounded-xl border-2 border-dashed flex items-center justify-center text-[14px] transition-colors ${
-                  drag.target && drag.target.path === "" && drag.target.position === "inside"
-                    ? "border-sky-400 bg-sky-500/10 text-sky-300"
-                    : "border-[#30363d] text-[#8b949e]"
-                }`}
-              >
-                Move to top level
-              </div>
-            ) : (
-              rootNodes.length > 1 && (
-                <p className="px-3 pt-3 text-[13px] text-[#6e7681]">Press and hold an item to move it.</p>
-              )
+            {titleAction}
+          </div>
+        </header>
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain px-4 pb-8">
+          {body}
+        </div>
+      </>
+    );
+  };
+
+  const shelfPages: StackPage[] = levels.map((l, i) => ({ key: levelKey(l), node: shelfPage(l, i) }));
+  const searching = query.trim().length > 0;
+  const matchCount = searchResults.notes.length + searchResults.folders.length;
+
+  const searchPage = (
+    <div className="absolute inset-0 z-[40] bg-page flex flex-col">
+      <header className="pt-safe shrink-0">
+        <div className="h-12" />
+        <div className="px-4 pb-3">
+          <h1 className="font-headline text-[28px] leading-tight font-semibold text-ink-hi">Search</h1>
+          <p className="text-[13px] text-soft mt-0.5">
+            {matchCount === 0 ? "Names and folder paths" : `${matchCount} ${matchCount === 1 ? "match" : "matches"}`}
+          </p>
+        </div>
+      </header>
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
+        {matchCount === 0 ? (
+          <div className="pt-12 text-center">
+            <p className="text-[16px] text-ink-hi font-medium">Nothing called “{query.trim()}”</p>
+            <p className="text-[14px] text-soft mt-1.5">Search looks at note names and folder paths.</p>
+          </div>
+        ) : (
+          <>
+            {searchResults.folders.length > 0 && (
+              <section className="pb-6">
+                <SectionLabel>Folders</SectionLabel>
+                <ul className="m-ruled border-y border-rule">
+                  {searchResults.folders.map((f) => (
+                    <li key={f}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuery("");
+                          recordOpened(f, true);
+                          goToFolder(f);
+                        }}
+                        className="w-full min-h-[56px] px-1 flex items-center gap-3 text-left active:bg-leaf rounded-lg"
+                      >
+                        <Spine name={baseName(f)} className="mx-[5px]" />
+                        <span className="flex-1 min-w-0">
+                          <span className="block truncate text-[16px] text-ink">{baseName(f)}</span>
+                          {f.includes("/") && <span className="block truncate text-[12px] text-muted">{getParentPath(f)}</span>}
+                        </span>
+                        <ChevronRight className="w-4 h-4 text-muted shrink-0" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {searchResults.notes.length > 0 && (
+              <section>
+                <SectionLabel>Notes</SectionLabel>
+                <ul className="m-ruled border-y border-rule">
+                  {searchResults.notes.map((f) => {
+                    const parent = getParentPath(f.path);
+                    return (
+                      <li key={f.path}>
+                        <button
+                          type="button"
+                          onClick={() => openFile(f.path)}
+                          className="w-full min-h-[56px] px-1 flex items-center gap-3 text-left active:bg-leaf rounded-lg"
+                        >
+                          {noteGlyph(f.name)}
+                          <span className="flex-1 min-w-0">
+                            <span className="block truncate text-[16px] text-ink">{displayName(f.name)}</span>
+                            {parent && <span className="block truncate text-[12px] text-muted">{parent}</span>}
+                          </span>
+                          <StatusDot path={f.path} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             )}
           </>
         )}
+      </div>
+    </div>
+  );
+
+  const notesTab = (
+    <>
+      <div className="flex-1 min-h-0 relative">
+        <PageStack
+          pages={shelfPages}
+          className="absolute inset-0"
+          onSwipedBack={() => popTo(levels.length - 2)}
+          accept={(e, el) => !inSidewaysScroller(e.target, el)}
+          blocked={() => !!drag}
+        />
+        {searching && searchPage}
+      </div>
+
+      {/* Search sits at the bottom, where the thumb already is. */}
+      <div className="shrink-0 px-3 pt-2 bg-page">
+        <div className="h-12 rounded-2xl bg-leaf border border-rule focus-within:border-sky-500/70 flex items-center gap-2.5 pl-3.5">
+          <Search className="w-[18px] h-[18px] text-muted shrink-0" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
+            placeholder="Find a note or folder"
+            aria-label="Find a note or folder"
+            enterKeyHint="search"
+            className="flex-1 min-w-0 bg-transparent text-ink-hi placeholder:text-muted outline-none select-text [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => setQuery("")}
+              className="w-11 h-11 flex items-center justify-center text-soft"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* What's being dragged, under the finger. */}
       {drag && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-[130%] max-w-[70vw] h-11 px-3.5 rounded-xl bg-[#1c2128] border border-sky-500/50 shadow-2xl shadow-black/60 flex items-center gap-2.5"
+          className="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-[130%] max-w-[70vw] h-11 px-3.5 rounded-xl bg-leaf-2 border border-sky-500/50 shadow-2xl shadow-black/60 flex items-center gap-2.5"
           style={{ left: drag.x, top: drag.y }}
         >
-          {drag.isDir ? (
-            <Folder className="w-5 h-5 text-amber-400 shrink-0" />
-          ) : isCanvasPath(drag.name) ? (
-            <LayoutGrid className="w-5 h-5 text-purple-400 shrink-0" />
-          ) : (
-            <FileText className="w-5 h-5 text-[#8b949e] shrink-0" />
-          )}
-          <span className="truncate text-[15px] text-[#f0f6fc]">{drag.isDir ? drag.name : displayName(drag.name)}</span>
+          {drag.isDir ? <Spine name={drag.name} className="h-5" /> : noteGlyph(drag.name)}
+          <span className="truncate text-[15px] text-ink-hi">{drag.isDir ? drag.name : displayName(drag.name)}</span>
         </div>
       )}
-
-      <button
-        type="button"
-        aria-label="Create new"
-        onClick={() => setCreateMenuOpen(true)}
-        className="absolute right-4 bottom-4 w-14 h-14 rounded-2xl bg-sky-500 text-[#04121d] shadow-lg shadow-black/50 flex items-center justify-center active:scale-95 active:bg-sky-400 transition-transform"
-      >
-        <Plus className="w-6 h-6" strokeWidth={2.5} />
-      </button>
     </>
   );
 
-  // ---- sync tab ----------------------------------------------------------
+  // ---- sync & settings screen --------------------------------------------
   const changedFiles = (status?.files ?? []).filter((f) => f.not_uploaded || f.has_remote_update);
-  const syncTab = (
-    <>
-      <header className="pt-safe bg-[#0d1117] shrink-0">
-        <div className="h-14 px-4 flex items-center">
-          <h1 className="font-headline text-[22px] font-semibold text-[#f0f6fc]">Sync</h1>
+  const settingsScreen = (
+    <div className="h-full flex flex-col bg-page">
+      <header className="pt-safe shrink-0 border-b border-rule">
+        <div className="h-14 px-1.5 flex items-center gap-1">
+          <IconButton icon={ArrowLeft} label="Back" onClick={closeSettings} />
+          <h1 className="font-headline text-[20px] font-semibold text-ink-hi">Sync & settings</h1>
         </div>
       </header>
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-24 space-y-6">
-        <section className="rounded-2xl bg-[#161b22] border border-[#21262d] p-5">
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-10 space-y-7">
+        <section className="rounded-2xl bg-leaf border border-rule p-5">
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${tone.iconWrap}`}>
             <sync.icon className="w-6 h-6" />
           </div>
-          <h2 className="font-headline text-[20px] font-semibold text-[#f0f6fc] mt-4">{sync.headline}</h2>
-          <p className="text-[15px] leading-relaxed text-[#8b949e] mt-1.5">{sync.detail}</p>
+          <h2 className="font-headline text-[20px] font-semibold text-ink-hi mt-4">{sync.headline}</h2>
+          <p className="text-[15px] leading-relaxed text-soft mt-1.5">{sync.detail}</p>
           <button
             type="button"
             disabled={isLoading}
             onClick={() => runSyncAction(sync.action)}
-            className={`mt-5 w-full h-12 rounded-xl text-[15px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60 transition-colors ${
-              sync.tone === "ok"
-                ? "bg-[#21262d] text-[#f0f6fc] active:bg-[#30363d]"
-                : "bg-sky-500 text-[#04121d] active:bg-sky-400"
+            className={`m-press mt-5 w-full h-12 rounded-xl text-[15px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60 ${
+              sync.tone === "ok" ? "bg-rule text-ink-hi" : "bg-sky-500 text-on-accent"
             }`}
           >
             {isLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
@@ -1190,7 +1330,7 @@ export const MobileShell: FC<MobileShellProps> = ({
               type="button"
               disabled={isLoading}
               onClick={onSync}
-              className="mt-2 w-full h-12 rounded-xl text-[15px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60 bg-[#21262d] text-[#f0f6fc] active:bg-[#30363d] transition-colors"
+              className="m-press mt-2 w-full h-12 rounded-xl text-[15px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60 bg-rule text-ink-hi"
             >
               Sync now
             </button>
@@ -1200,19 +1340,17 @@ export const MobileShell: FC<MobileShellProps> = ({
         {changedFiles.length > 0 && (
           <section>
             <SectionLabel>Changed files</SectionLabel>
-            <ul className="rounded-2xl bg-[#161b22] border border-[#21262d] divide-y divide-[#21262d] overflow-hidden">
+            <ul className="rounded-2xl bg-leaf border border-rule overflow-hidden m-ruled">
               {changedFiles.map((f) => (
                 <li key={f.path}>
                   <button
                     type="button"
                     onClick={() => openFile(f.path)}
-                    className="w-full min-h-[56px] px-4 flex items-center gap-3 text-left active:bg-[#1c2128]"
+                    className="w-full min-h-[56px] px-4 flex items-center gap-3 text-left active:bg-leaf-2"
                   >
                     <span className="flex-1 min-w-0">
-                      <span className="block truncate text-[15px] text-[#e6edf3]">
-                        {displayName(f.path.split("/").pop() || f.path)}
-                      </span>
-                      <span className="block text-[13px] text-[#8b949e]">
+                      <span className="block truncate text-[15px] text-ink">{displayName(baseName(f.path))}</span>
+                      <span className="block text-[13px] text-soft">
                         {f.has_remote_update ? "Update waiting" : f.is_untracked ? "New" : f.is_modified ? "Edited" : "Not uploaded yet"}
                       </span>
                     </span>
@@ -1226,79 +1364,42 @@ export const MobileShell: FC<MobileShellProps> = ({
 
         <section>
           <SectionLabel>Workspace</SectionLabel>
-          <div className="rounded-2xl bg-[#161b22] border border-[#21262d] divide-y divide-[#21262d] overflow-hidden">
-            <SettingsRow
-              icon={Layers}
-              label="Workspace"
-              value={workspaceName}
-              onClick={account ? onOpenWorkspaces : onOpenOnboarding}
-            />
+          <div className="rounded-2xl bg-leaf border border-rule overflow-hidden m-ruled">
+            <SettingsRow icon={Layers} label="Workspace" value={workspaceName} onClick={account ? onOpenWorkspaces : onOpenOnboarding} />
             <SettingsRow icon={Link2} label="Backup" value={isSignedOut ? "Off (not signed in)" : "On"} />
-            {status?.last_synced_at && (
-              <SettingsRow icon={RefreshCw} label="Last checked" value={status.last_synced_at} />
-            )}
+            {status?.last_synced_at && <SettingsRow icon={RefreshCw} label="Last checked" value={status.last_synced_at} />}
           </div>
         </section>
-
-        {import.meta.env.DEV && onSimulateState && (
-          <section>
-            <SectionLabel>Developer · simulate a sync state</SectionLabel>
-            <select
-              onChange={(e) => {
-                if (e.target.value) onSimulateState(e.target.value);
-                e.target.value = "";
-              }}
-              defaultValue=""
-              aria-label="Simulate a sync state"
-              className="w-full h-12 rounded-xl bg-[#161b22] border border-dashed border-[#30363d] text-[#c9d1d9] px-3 outline-none"
-            >
-              <option value="" disabled>
-                Choose a state…
-              </option>
-              <option value="clean_synced">Clean, synced</option>
-              <option value="dirty_synced">Unsaved changes</option>
-              <option value="clean_behind">Updates waiting</option>
-              <option value="dirty_behind">Updates waiting + unsaved changes</option>
-              <option value="ahead_offline">Offline saves</option>
-              <option value="conflict_trigger">Trigger a conflict</option>
-            </select>
-          </section>
-        )}
-
-        {/* Settings: below the sync features on the same page. */}
-        <h2 className="pt-4 border-t border-[#21262d] font-headline text-[18px] font-semibold text-[#f0f6fc]">
-          Settings
-        </h2>
 
         <section>
           <SectionLabel>Account</SectionLabel>
           <button
             type="button"
             onClick={account ? onOpenAccountSettings : onOpenOnboarding}
-            className="w-full rounded-2xl bg-[#161b22] border border-[#21262d] p-4 flex items-center gap-3.5 text-left active:bg-[#1c2128]"
+            className="w-full rounded-2xl bg-leaf border border-rule p-4 flex items-center gap-3.5 text-left active:bg-leaf-2"
           >
             {account?.user.avatar_url ? (
-              <img src={account.user.avatar_url} alt="" className="w-12 h-12 rounded-full bg-[#21262d] shrink-0" />
+              <img src={account.user.avatar_url} alt="" className="w-12 h-12 rounded-full bg-rule shrink-0" />
             ) : (
-              <span className="w-12 h-12 rounded-full bg-[#21262d] flex items-center justify-center shrink-0">
-                <User className="w-5 h-5 text-[#8b949e]" />
+              <span className="w-12 h-12 rounded-full bg-rule flex items-center justify-center shrink-0">
+                <User className="w-5 h-5 text-soft" />
               </span>
             )}
             <span className="flex-1 min-w-0">
-              <span className="block text-[16px] font-medium text-[#f0f6fc] truncate">
+              <span className="block text-[16px] font-medium text-ink-hi truncate">
                 {account ? account.user.name || account.user.login : "Not signed in"}
               </span>
-              <span className="block text-[14px] text-[#8b949e] truncate">
+              <span className="block text-[14px] text-soft truncate">
                 {account ? `@${account.user.login} on GitHub` : "Sign in to back up and sync"}
               </span>
             </span>
-            <ChevronRight className="w-4 h-4 text-[#6e7681] shrink-0" />
+            <ChevronRight className="w-4 h-4 text-muted shrink-0" />
           </button>
         </section>
 
         <section>
           <SectionLabel>Notes</SectionLabel>
-          <div className="rounded-2xl bg-[#161b22] border border-[#21262d] divide-y divide-[#21262d] overflow-hidden">
+          <div className="rounded-2xl bg-leaf border border-rule overflow-hidden m-ruled">
             <SettingsRow icon={Folder} label="Location on this device" value={vaultPath} mono />
             <SettingsRow icon={ArrowUpDown} label="Note order" value={sortLabel} onClick={() => setSortSheetOpen(true)} />
             {onOpenAssets && (
@@ -1314,40 +1415,76 @@ export const MobileShell: FC<MobileShellProps> = ({
 
         <section>
           <SectionLabel>How saving works</SectionLabel>
-          <p className="rounded-2xl bg-[#161b22] border border-[#21262d] p-4 text-[14px] leading-relaxed text-[#8b949e]">
-            Notes save to this device as you type. They are backed up, and reach your other devices, when you
-            tap <span className="text-[#e6edf3]">Save</span> at the top of this page.
+          <p className="rounded-2xl bg-leaf border border-rule p-4 text-[14px] leading-relaxed text-soft">
+            Notes save to this device as you type. They are backed up, and reach your other devices, when you tap{" "}
+            <span className="text-ink">Sync now</span> at the top of this page.
           </p>
         </section>
 
-        <p className="text-center text-[13px] text-[#6e7681]">Noetic 0.1.0</p>
+        {import.meta.env.DEV && onSimulateState && (
+          <section>
+            <SectionLabel>Developer · simulate a sync state</SectionLabel>
+            <select
+              onChange={(e) => {
+                if (e.target.value) onSimulateState(e.target.value);
+                e.target.value = "";
+              }}
+              defaultValue=""
+              aria-label="Simulate a sync state"
+              className="w-full h-12 rounded-xl bg-leaf border border-dashed border-rule-2 text-ink-2 px-3 outline-none"
+            >
+              <option value="" disabled>
+                Choose a state…
+              </option>
+              <option value="clean_synced">Clean, synced</option>
+              <option value="dirty_synced">Unsaved changes</option>
+              <option value="clean_behind">Updates waiting</option>
+              <option value="dirty_behind">Updates waiting + unsaved changes</option>
+              <option value="ahead_offline">Offline saves</option>
+              <option value="conflict_trigger">Trigger a conflict</option>
+            </select>
+          </section>
+        )}
+
+        <p className="text-center text-[13px] text-muted">Noetic 0.1.0</p>
       </div>
-    </>
+    </div>
   );
 
   // ---- editor screen -----------------------------------------------------
-  const activeName = activeFilePath ? activeFilePath.split("/").pop() || activeFilePath : "";
+  const activeName = activeFilePath ? baseName(activeFilePath) : "";
   const activeParent = activeFilePath ? getParentPath(activeFilePath) : "";
   const activeIsCanvas = !!activeFilePath && isCanvasPath(activeFilePath);
 
   const formatButtons = FORMAT_BUTTONS.filter((b) => b !== "divider");
 
-  const editorScreen = activeFilePath && (
-    // Ends where the keyboard begins, so the formatting bar sits right above it (see useKeyboardOverlap).
-    <div className="absolute inset-0 z-30 flex flex-col bg-[#0d1117] m-screen-in" style={{ bottom: keyboardOverlap }}>
-      <header className="pt-safe bg-[#0d1117] border-b border-[#21262d] shrink-0">
+  /** Where a swipe may start to take the note away: not in selected text, a handle, or anything that scrolls sideways. */
+  const editorSwipeAccept = (e: TouchEvent, el: HTMLElement) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest(".cm-block-handle, .cm-md-image-resize, .canvas-handle, input, textarea, select")) return false;
+    // On a canvas the finger pans the board, so only the title bar takes the swipe.
+    if (activeIsCanvas && !target?.closest("header")) return false;
+    return !inSidewaysScroller(target, el);
+  };
+  /** Text being selected keeps the finger. */
+  const editorSwipeBlocked = () => {
+    const selection = window.getSelection();
+    return !!selection && !selection.isCollapsed;
+  };
+
+  const editorScreen = activeFilePath ? (
+    <div className="h-full flex flex-col bg-page">
+      <header className="pt-safe bg-page border-b border-rule shrink-0">
         <div className="h-14 px-1.5 flex items-center gap-0.5">
           <IconButton icon={ArrowLeft} label="Back" onClick={leaveNote} />
           <button
             type="button"
             onClick={() => setRenaming({ path: activeFilePath, name: activeName, isDirectory: false })}
             aria-label={`${displayName(activeName)}. Rename`}
-            className="flex-1 min-w-0 h-11 px-2 rounded-xl text-left active:bg-[#161b22]"
+            className="flex-1 min-w-0 h-11 px-2 rounded-xl text-left active:bg-leaf"
           >
-            <span className="block truncate text-[16px] font-semibold text-[#f0f6fc] leading-tight">
-              {displayName(activeName)}
-            </span>
-            <span className="block truncate text-[12px] text-[#8b949e] leading-tight mt-0.5" aria-live="polite">
+            <span className="block truncate font-headline text-[17px] font-semibold text-ink-hi leading-tight">{displayName(activeName)}</span>
+            <span className="block truncate text-[12px] text-soft leading-tight mt-0.5" aria-live="polite">
               {activeIsCanvas
                 ? activeParent || "Canvas"
                 : saveState === "saving"
@@ -1371,7 +1508,7 @@ export const MobileShell: FC<MobileShellProps> = ({
                 onPointerDown={(e) => e.preventDefault()}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={b.run}
-                className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-[#c9d1d9] active:bg-[#21262d] active:text-[#f0f6fc] disabled:text-[#484f58] disabled:active:bg-transparent transition-colors"
+                className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-ink-2 active:bg-rule active:text-ink-hi disabled:text-faint disabled:active:bg-transparent transition-colors"
               >
                 <b.icon className="w-5 h-5" />
               </button>
@@ -1418,7 +1555,7 @@ export const MobileShell: FC<MobileShellProps> = ({
       </div>
 
       {!activeIsCanvas && (
-        <div className="shrink-0 bg-[#161b22] border-t border-[#21262d] pb-safe">
+        <div className="shrink-0 bg-leaf border-t border-rule pb-safe">
           <div role="toolbar" aria-label="Formatting" className="h-12 px-1 flex items-center overflow-x-auto no-scrollbar">
             {formatButtons.map((b) => (
               <button
@@ -1429,7 +1566,7 @@ export const MobileShell: FC<MobileShellProps> = ({
                 onPointerDown={(e) => e.preventDefault()}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => editorApi.current?.format(b.kind)}
-                className="min-w-11 h-11 px-1 shrink-0 rounded-lg flex items-center justify-center text-[#c9d1d9] active:bg-[#30363d] active:text-white"
+                className="min-w-11 h-11 px-1 shrink-0 rounded-lg flex items-center justify-center text-ink-2 active:bg-rule-2 active:text-ink-hi"
               >
                 {b.icon ? <b.icon className="w-5 h-5" /> : <span className="font-mono text-[13px] font-semibold">{b.text}</span>}
               </button>
@@ -1440,7 +1577,7 @@ export const MobileShell: FC<MobileShellProps> = ({
               onPointerDown={(e) => e.preventDefault()}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => editorApi.current?.openInsertImage()}
-              className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center text-[#c9d1d9] active:bg-[#30363d] active:text-white"
+              className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center text-ink-2 active:bg-rule-2 active:text-ink-hi"
             >
               <ImageIcon className="w-5 h-5" />
             </button>
@@ -1448,122 +1585,187 @@ export const MobileShell: FC<MobileShellProps> = ({
         </div>
       )}
     </div>
-  );
+  ) : null;
 
-  // ---- shell -------------------------------------------------------------
-  const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "notes", label: "Notes", icon: FileText },
-    { id: "sync", label: "Sync", icon: RefreshCw },
+  // ---- the dock ------------------------------------------------------------
+  const pageRef = useRef<HTMLDivElement>(null);
+  const dockItems: { id: Tab | "inbox"; label: string; icon: LucideIcon }[] = [
+    { id: "dashboard", label: "Home", icon: Home },
+    { id: "notes", label: "Notes", icon: BookOpen },
+    { id: "inbox", label: "Inbox", icon: InboxIcon },
   ];
-  const sheetNode = itemSheet?.node;
-  const sheetIndex = itemSheet ? itemSheet.siblings.findIndex((s) => s.path === itemSheet.node.path) : -1;
-  const closeItemSheet = () => setItemSheet(null);
-  const moveTargets = moving
-    ? ["", ...folders].filter(
-        (f) => f !== getParentPath(moving) && f !== moving && !f.startsWith(`${moving}/`)
-      )
-    : [];
+  const tabIndex = tab === "dashboard" ? 0 : 1;
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabDrag = useRef<{ id: number; x0: number; moved: boolean } | null>(null);
 
-  return (
-    <div className="m-shell relative flex flex-col h-app w-screen overflow-hidden bg-[#0d1117] text-[#e6edf3] select-none">
-      <main className="flex-1 min-h-0 relative flex flex-col">
-        {tab === "dashboard" && dashboardTab}
-        {tab === "notes" && notesTab}
-        {tab === "sync" && syncTab}
+  useLayoutEffect(() => {
+    void settle(indicatorRef.current, { transform: `translateX(${tabIndex * 100}%)` });
+  }, [tabIndex]);
 
-        {/* A rough note can be started from anywhere. */}
-        <button
-          type="button"
-          aria-label="New rough note"
-          onClick={onNewRoughNote}
-          className="absolute left-4 bottom-4 h-14 pl-4 pr-5 rounded-2xl bg-[#1c2128] border border-sky-500/40 text-sky-300 shadow-lg shadow-black/50 flex items-center gap-2 text-[15px] font-semibold active:scale-95 active:bg-[#21262d] transition-transform"
+  const chooseTab = (id: Tab | "inbox") => {
+    if (id === "inbox") onOpenInbox();
+    // Notes again from Notes goes back to the top of the shelf.
+    else if (id === "notes" && tab === "notes") popTo(0);
+    else setTab(id);
+  };
+
+  /** The highlight under the tabs slides along with a finger dragged across them, like a bead on a wire. */
+  const tabPointer = {
+    onPointerDown: (e: ReactPointerEvent) => {
+      tabDrag.current = { id: e.pointerId, x0: e.clientX, moved: false };
+    },
+    onPointerMove: (e: ReactPointerEvent) => {
+      const d = tabDrag.current;
+      const group = tabsRef.current;
+      if (!d || d.id !== e.pointerId || !group) return;
+      if (!d.moved && Math.abs(e.clientX - d.x0) < 8) return;
+      if (!d.moved) {
+        d.moved = true;
+        group.setPointerCapture(e.pointerId);
+      }
+      const rect = group.getBoundingClientRect();
+      const w = (rect.width - 8) / dockItems.length;
+      const x = Math.max(0, Math.min(rect.width - 8 - w, e.clientX - rect.left - 4 - w / 2));
+      place(indicatorRef.current, { transform: `translateX(${x}px)` });
+    },
+    onPointerUp: (e: ReactPointerEvent) => {
+      const d = tabDrag.current;
+      tabDrag.current = null;
+      const group = tabsRef.current;
+      if (!d || !d.moved || !group) return;
+      const rect = group.getBoundingClientRect();
+      const i = Math.max(0, Math.min(dockItems.length - 1, Math.floor(((e.clientX - rect.left) / rect.width) * dockItems.length)));
+      const id = dockItems[i].id;
+      // The inbox opens over everything, so the highlight returns to the tab underneath.
+      const rest = id === "inbox" ? tabIndex : i;
+      void settle(indicatorRef.current, { transform: `translateX(${rest * 100}%)` });
+      // The pointer was captured, so no click follows: act here.
+      if (id !== tab) chooseTab(id);
+    },
+    onPointerCancel: () => {
+      tabDrag.current = null;
+      void settle(indicatorRef.current, { transform: `translateX(${tabIndex * 100}%)` });
+    },
+  };
+
+  const dock = (
+    <nav aria-label="Primary" className="shrink-0 bg-page pb-safe">
+      <div className="h-[72px] px-3 flex items-center gap-2">
+        <div
+          ref={tabsRef}
+          className="relative flex-1 min-w-0 h-14 rounded-[20px] bg-leaf border border-rule p-1 flex touch-none"
+          {...tabPointer}
         >
-          <Pencil className="w-5 h-5" />
-          Rough note
-        </button>
-      </main>
-
-      <nav aria-label="Primary" className="shrink-0 bg-[#161b22] border-t border-[#21262d] pb-safe">
-        <div className="h-16 flex items-stretch">
-          {tabs.map((t) => {
-            const active = tab === t.id;
-            const showBadge = t.id === "sync" && sync.tone !== "ok" && sync.tone !== "off";
+          <span
+            ref={indicatorRef}
+            aria-hidden
+            className="absolute top-1 bottom-1 left-1 rounded-[16px] bg-rule-2"
+            style={{ width: `calc((100% - 8px) / ${dockItems.length})`, transform: `translateX(${tabIndex * 100}%)` }}
+          />
+          {dockItems.map((t, i) => {
+            const active = t.id !== "inbox" && i === tabIndex;
             return (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => chooseTab(t.id)}
                 aria-current={active ? "page" : undefined}
-                className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors ${
-                  active ? "text-sky-400" : "text-[#8b949e] active:text-[#f0f6fc]"
+                aria-label={t.id === "inbox" ? `Inbox, ${inboxCount} to file` : undefined}
+                className={`relative z-[1] flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-[16px] transition-colors ${
+                  active ? "text-ink-hi" : "text-soft active:text-ink-hi"
                 }`}
               >
-                <span className={`relative w-14 h-7 rounded-full flex items-center justify-center ${active ? "bg-sky-500/15" : ""}`}>
+                <span className="relative">
                   <t.icon className="w-5 h-5" />
-                  {showBadge && <span className={`absolute top-0.5 right-3 w-2 h-2 rounded-full ${tone.dot}`} />}
+                  {t.id === "inbox" && inboxCount > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[10px] leading-4 font-semibold text-on-accent text-center">
+                      {inboxCount > 99 ? "99+" : inboxCount}
+                    </span>
+                  )}
                 </span>
-                <span className={`text-[12px] ${active ? "font-semibold" : "font-medium"}`}>{t.label}</span>
+                <span className={`text-[11px] ${active ? "font-semibold" : "font-medium"}`}>{t.label}</span>
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={onOpenInbox}
-            aria-label={`Inbox, ${inboxCount} to file`}
-            className="flex-1 flex flex-col items-center justify-center gap-1 text-[#8b949e] active:text-[#f0f6fc] transition-colors"
-          >
-            <span className="relative w-14 h-7 rounded-full flex items-center justify-center">
-              <InboxIcon className="w-5 h-5" />
-              {inboxCount > 0 && (
-                <span className="absolute -top-0.5 right-1.5 min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[10px] leading-4 font-semibold text-[#04121d] text-center">
-                  {inboxCount > 99 ? "99+" : inboxCount}
-                </span>
-              )}
-            </span>
-            <span className="text-[12px] font-medium">Inbox</span>
-          </button>
         </div>
-      </nav>
+        <button
+          type="button"
+          onClick={() => setCreateMenuOpen(true)}
+          aria-label="New note, folder or canvas"
+          className="m-press w-14 h-14 shrink-0 rounded-[20px] bg-leaf border border-rule text-ink-hi flex flex-col items-center justify-center gap-0.5"
+        >
+          <Plus className="w-5 h-5" strokeWidth={2.25} />
+          <span className="text-[11px] font-medium text-soft">New</span>
+        </button>
+        <button
+          type="button"
+          onClick={onNewRoughNote}
+          aria-label="New rough note"
+          className="m-press w-16 h-14 shrink-0 rounded-[20px] bg-sky-500 text-on-accent flex flex-col items-center justify-center gap-0.5 shadow-[0_6px_20px_rgba(0,0,0,0.35)]"
+        >
+          <PenLine className="w-5 h-5" strokeWidth={2.25} />
+          <span className="text-[11px] font-semibold">Rough</span>
+        </button>
+      </div>
+    </nav>
+  );
 
-      {editorScreen}
+  // ---- shell -------------------------------------------------------------
+  const sheetNode = itemSheet?.node;
+  const sheetIndex = itemSheet ? itemSheet.siblings.findIndex((s) => s.path === itemSheet.node.path) : -1;
+  const closeItemSheet = () => setItemSheet(null);
+  const moveTargets = moving
+    ? ["", ...folders].filter((f) => f !== getParentPath(moving) && f !== moving && !f.startsWith(`${moving}/`))
+    : [];
+  /** New things go into the folder the shelf is showing, while it's showing. */
+  const createParent = tab === "notes" ? shelfFolder : "";
+  const startCreate = (type: "note" | "folder" | "canvas") => {
+    setCreateMenuOpen(false);
+    setCreating({ type, parent: createParent });
+  };
+
+  return (
+    <div className="m-shell relative flex flex-col h-app w-screen overflow-hidden bg-page text-ink select-none">
+      {/* The page underneath: moves aside when a note or the settings slide over it. */}
+      <div ref={pageRef} className="flex-1 min-h-0 flex flex-col">
+        <main className="flex-1 min-h-0 relative flex flex-col">
+          {tab === "dashboard" && dashboardTab}
+          {tab === "notes" && notesTab}
+        </main>
+        {/* While typing a search the keyboard needs the room. */}
+        {!searchFocused && dock}
+      </div>
+
+      <PushedScreen open={settingsOpen} onSwipedBack={closeSettings} underRef={pageRef} label="Sync and settings">
+        {settingsScreen}
+      </PushedScreen>
+
+      <PushedScreen
+        open={!!activeFilePath}
+        onSwipedBack={leaveNote}
+        underRef={pageRef}
+        accept={editorSwipeAccept}
+        blocked={editorSwipeBlocked}
+        // Ends where the keyboard begins, so the formatting bar sits right above it (see useKeyboardOverlap).
+        style={{ bottom: keyboardOverlap }}
+        label="Note"
+      >
+        {editorScreen}
+      </PushedScreen>
 
       {/* Create menu */}
-      <Sheet open={createMenuOpen} onClose={() => setCreateMenuOpen(false)} title="Create">
-        <SheetAction
-          icon={FilePlus}
-          label="Note"
-          hint="A Markdown document"
-          onClick={() => {
-            setCreateMenuOpen(false);
-            setCreating({ type: "note", parent: "" });
-          }}
-        />
-        <SheetAction
-          icon={FolderPlus}
-          label="Folder"
-          hint="Group related notes"
-          onClick={() => {
-            setCreateMenuOpen(false);
-            setCreating({ type: "folder", parent: "" });
-          }}
-        />
-        <SheetAction
-          icon={LayoutGrid}
-          label="Canvas"
-          hint="A freeform board of cards and notes"
-          onClick={() => {
-            setCreateMenuOpen(false);
-            setCreating({ type: "canvas", parent: "" });
-          }}
-        />
+      <Sheet open={createMenuOpen} onClose={() => setCreateMenuOpen(false)} title="New" subtitle={createParent ? `In ${createParent}` : undefined}>
+        <SheetAction icon={FilePlus} label="Note" hint="A Markdown document" onClick={() => startCreate("note")} />
+        <SheetAction icon={FolderPlus} label="Folder" hint="Group related notes" onClick={() => startCreate("folder")} />
+        <SheetAction icon={LayoutGrid} label="Canvas" hint="A freeform board of cards and notes" onClick={() => startCreate("canvas")} />
       </Sheet>
 
       {/* Sort order */}
       <Sheet open={sortSheetOpen} onClose={() => setSortSheetOpen(false)} title="Note order">
         {(
           [
-            ["custom", "Custom order", "Arrange with Move up / Move down"],
+            ["custom", "Custom order", "Arrange by holding an item and dragging it"],
             ["alpha-asc", "Name A–Z", undefined],
             ["alpha-desc", "Name Z–A", undefined],
           ] as const
@@ -1635,24 +1837,28 @@ export const MobileShell: FC<MobileShellProps> = ({
                 setMoving(sheetNode.path);
               }}
             />
-            <SheetAction
-              icon={ArrowUp}
-              label="Move up"
-              disabled={sheetIndex <= 0}
-              onClick={() => {
-                moveStep(sheetNode, itemSheet.siblings, "up");
-                closeItemSheet();
-              }}
-            />
-            <SheetAction
-              icon={ArrowDown}
-              label="Move down"
-              disabled={sheetIndex === -1 || sheetIndex >= itemSheet.siblings.length - 1}
-              onClick={() => {
-                moveStep(sheetNode, itemSheet.siblings, "down");
-                closeItemSheet();
-              }}
-            />
+            {itemSheet.siblings.length > 1 && (
+              <>
+                <SheetAction
+                  icon={ArrowUp}
+                  label="Move up"
+                  disabled={sheetIndex <= 0}
+                  onClick={() => {
+                    moveStep(sheetNode, itemSheet.siblings, "up");
+                    closeItemSheet();
+                  }}
+                />
+                <SheetAction
+                  icon={ArrowDown}
+                  label="Move down"
+                  disabled={sheetIndex === -1 || sheetIndex >= itemSheet.siblings.length - 1}
+                  onClick={() => {
+                    moveStep(sheetNode, itemSheet.siblings, "down");
+                    closeItemSheet();
+                  }}
+                />
+              </>
+            )}
             <SheetAction
               icon={Trash2}
               label="Delete"
@@ -1725,22 +1931,15 @@ export const MobileShell: FC<MobileShellProps> = ({
       </Sheet>
 
       {/* Move destination picker */}
-      <Sheet
-        open={!!moving}
-        onClose={() => setMoving(null)}
-        title="Move to"
-        subtitle={moving ? displayName(moving.split("/").pop() || moving) : undefined}
-      >
+      <Sheet open={!!moving} onClose={() => setMoving(null)} title="Move to" subtitle={moving ? displayName(baseName(moving)) : undefined}>
         {moveTargets.length === 0 ? (
-          <p className="px-3 py-4 text-[15px] text-[#8b949e]">
-            There's nowhere else to move this yet. Create a folder first.
-          </p>
+          <p className="px-3 py-4 text-[15px] text-soft">There's nowhere else to move this yet. Create a folder first.</p>
         ) : (
           moveTargets.map((f) => (
             <SheetAction
               key={f || "/"}
               icon={f ? Folder : Home}
-              label={f ? f.split("/").pop() || f : "Top level"}
+              label={f ? baseName(f) : "Top level"}
               hint={f.includes("/") ? getParentPath(f) : undefined}
               onClick={() => moving && moveTo(moving, f)}
             />
@@ -1750,9 +1949,7 @@ export const MobileShell: FC<MobileShellProps> = ({
 
       <TextPromptSheet
         open={!!creating}
-        title={
-          creating?.type === "folder" ? "New folder" : creating?.type === "canvas" ? "New canvas" : "New note"
-        }
+        title={creating?.type === "folder" ? "New folder" : creating?.type === "canvas" ? "New canvas" : "New note"}
         subtitle={creating?.parent ? `In ${creating.parent}` : undefined}
         placeholder={creating?.type === "folder" ? "Folder name" : creating?.type === "canvas" ? "Canvas name" : "Note title"}
         suffix={creating?.type === "folder" ? undefined : creating?.type === "canvas" ? ".canvas" : ".md"}

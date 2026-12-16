@@ -55,7 +55,7 @@ export const CanvasContextMenu: FC<CanvasContextMenuProps> = ({
       <div className="fixed inset-0 z-50" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }} />
       <div
         style={{ left: `${state.x}px`, top: `${state.y}px` }}
-        className="fixed z-50 min-w-48 bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl p-1 text-xs select-none animate-in fade-in zoom-in-95 duration-100"
+        className="fixed z-50 min-w-48 bg-leaf border border-rule-2 rounded-xl shadow-2xl p-1 text-xs select-none animate-in fade-in zoom-in-95 duration-100"
       >
         {state.targetType === "canvas" ? (
           <>
@@ -64,35 +64,35 @@ export const CanvasContextMenu: FC<CanvasContextMenuProps> = ({
             </div>
             <button
               onClick={() => { onAddTextNode(); onClose(); }}
-              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer text-left"
+              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-rule transition-colors cursor-pointer text-left"
             >
               <FileText className="w-4 h-4 text-sky-400" />
               <span>Add Text Card</span>
             </button>
             <button
               onClick={() => { onAddFileNode(); onClose(); }}
-              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer text-left"
+              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-rule transition-colors cursor-pointer text-left"
             >
               <FilePlus className="w-4 h-4 text-amber-400" />
               <span>Add or create a note</span>
             </button>
             <button
               onClick={() => { onAddImageNode(); onClose(); }}
-              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer text-left"
+              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-rule transition-colors cursor-pointer text-left"
             >
               <ImageIcon className="w-4 h-4 text-purple-400" />
               <span>Add Image</span>
             </button>
             <button
               onClick={() => { onAddLinkNode(); onClose(); }}
-              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer text-left"
+              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-rule transition-colors cursor-pointer text-left"
             >
               <Globe className="w-4 h-4 text-emerald-400" />
               <span>Add Web Link</span>
             </button>
             <button
               onClick={() => { onAddGroupNode(); onClose(); }}
-              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer text-left"
+              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-rule transition-colors cursor-pointer text-left"
             >
               <FolderPlus className="w-4 h-4 text-purple-400" />
               <span>Add Group</span>
@@ -129,11 +129,11 @@ export const CanvasContextMenu: FC<CanvasContextMenuProps> = ({
                 </div>
               </div>
             )}
-            <div className="border-t border-[#21262d] my-1" />
+            <div className="border-t border-rule my-1" />
             {onDuplicateNode && (
               <button
                 onClick={() => { onDuplicateNode(); onClose(); }}
-                className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer text-left"
+                className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-rule transition-colors cursor-pointer text-left"
               >
                 <Copy className="w-4 h-4 text-zinc-400" />
                 <span>Duplicate</span>
@@ -143,7 +143,7 @@ export const CanvasContextMenu: FC<CanvasContextMenuProps> = ({
             {onBringToFront && (
               <button
                 onClick={() => { onBringToFront(); onClose(); }}
-                className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer text-left"
+                className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-rule transition-colors cursor-pointer text-left"
               >
                 <ArrowUpToLine className="w-4 h-4 text-zinc-400" />
                 <span>Bring to Front</span>
@@ -152,13 +152,13 @@ export const CanvasContextMenu: FC<CanvasContextMenuProps> = ({
             {onSendToBack && (
               <button
                 onClick={() => { onSendToBack(); onClose(); }}
-                className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer text-left"
+                className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-zinc-200 hover:text-white hover:bg-rule transition-colors cursor-pointer text-left"
               >
                 <ArrowDownToLine className="w-4 h-4 text-zinc-400" />
                 <span>Send to Back</span>
               </button>
             )}
-            <div className="border-t border-[#21262d] my-1" />
+            <div className="border-t border-rule my-1" />
             {onDeleteNode && (
               <button
                 onClick={() => { onDeleteNode(); onClose(); }}

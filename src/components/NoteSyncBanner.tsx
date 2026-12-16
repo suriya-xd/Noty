@@ -55,10 +55,10 @@ export const NoteSyncBanner: React.FC<NoteSyncBannerProps> = ({
 
   if (status.merged) {
     return (
-      <div role="status" className="shrink-0 flex items-center gap-2 px-4 py-2 border-b border-[#30363d] bg-[#161b22] text-zinc-300 text-xs">
+      <div role="status" className="shrink-0 flex items-center gap-2 px-4 py-2 border-b border-rule-2 bg-leaf text-zinc-300 text-xs">
         <GitMerge className="w-4 h-4 shrink-0 text-emerald-400" />
         <span className="flex-1 min-w-0">Combined with changes from another device.</span>
-        <button type="button" disabled={busy} onClick={onUndoMerge} className={`${button} text-zinc-300 hover:bg-[#21262d]`}>
+        <button type="button" disabled={busy} onClick={onUndoMerge} className={`${button} text-zinc-300 hover:bg-rule`}>
           Undo
         </button>
         <button type="button" disabled={busy} onClick={onKeepMerge} className={`${button} bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25`}>

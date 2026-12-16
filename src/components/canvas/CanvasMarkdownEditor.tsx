@@ -120,7 +120,7 @@ export const CanvasMarkdownEditor: FC<CanvasMarkdownEditorProps> = ({
   return (
     <div
       ref={hostRef}
-      className="w-full h-full rounded-lg p-2.5 bg-[#0d1117]/60 ring-1 ring-sky-500/50 focus-within:ring-sky-400 cursor-text select-text overflow-auto"
+      className="w-full h-full rounded-lg p-2.5 bg-page/60 ring-1 ring-sky-500/50 focus-within:ring-sky-400 cursor-text select-text overflow-auto"
       style={{ fontSize: `${fontSize}px` }}
       // Keep canvas shortcuts (Delete, arrows, undo) and card dragging out of the editor.
       onKeyDown={(e) => e.stopPropagation()}

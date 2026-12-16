@@ -45,10 +45,10 @@ export const BacklinksPanel: FC<BacklinksPanelProps> = ({
 
   return (
     <div
-      className={`backlinks-panel bg-[#0d1117] border-t border-[#21262d] text-zinc-300 text-xs ${className}`}
+      className={`backlinks-panel bg-page border-t border-rule text-zinc-300 text-xs ${className}`}
     >
       {/* Header & Tabs */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-[#21262d]/60 bg-[#161b22]/30">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-rule/60 bg-leaf/30">
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -56,12 +56,12 @@ export const BacklinksPanel: FC<BacklinksPanelProps> = ({
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
               activeTab === "incoming"
                 ? "bg-sky-500/15 text-sky-300 border border-sky-500/30"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-[#21262d]"
+                : "text-zinc-400 hover:text-zinc-200 hover:bg-rule"
             }`}
           >
             <ArrowDownLeft className="w-3.5 h-3.5 text-sky-400" />
             <span>Backlinks (Incoming)</span>
-            <span className="px-1.5 py-0.2 bg-[#21262d] text-sky-400 rounded-full text-[10px] font-mono">
+            <span className="px-1.5 py-0.2 bg-rule text-sky-400 rounded-full text-[10px] font-mono">
               {backlinks.length}
             </span>
           </button>
@@ -72,12 +72,12 @@ export const BacklinksPanel: FC<BacklinksPanelProps> = ({
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
               activeTab === "outgoing"
                 ? "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-[#21262d]"
+                : "text-zinc-400 hover:text-zinc-200 hover:bg-rule"
             }`}
           >
             <ArrowUpRight className="w-3.5 h-3.5 text-indigo-400" />
             <span>Outgoing Links</span>
-            <span className="px-1.5 py-0.2 bg-[#21262d] text-indigo-400 rounded-full text-[10px] font-mono">
+            <span className="px-1.5 py-0.2 bg-rule text-indigo-400 rounded-full text-[10px] font-mono">
               {forwardLinks.length}
             </span>
           </button>
@@ -118,7 +118,7 @@ export const BacklinksPanel: FC<BacklinksPanelProps> = ({
                 <li
                   key={`${link.sourcePath}-${idx}`}
                   onClick={() => onOpenFile(link.sourcePath)}
-                  className="p-2.5 rounded-lg bg-[#161b22] hover:bg-[#21262d] border border-[#30363d]/60 cursor-pointer transition-colors group"
+                  className="p-2.5 rounded-lg bg-leaf hover:bg-rule border border-rule-2/60 cursor-pointer transition-colors group"
                 >
                   <div className="flex items-center justify-between text-xs font-medium text-sky-400 group-hover:text-sky-300 mb-1">
                     <div className="flex items-center gap-1.5 truncate">
@@ -129,7 +129,7 @@ export const BacklinksPanel: FC<BacklinksPanelProps> = ({
                       line {link.lineNumber}
                     </span>
                   </div>
-                  <div className="flex items-start gap-1 text-[11px] text-zinc-400 font-mono bg-[#0d1117]/70 px-2 py-1 rounded">
+                  <div className="flex items-start gap-1 text-[11px] text-zinc-400 font-mono bg-page/70 px-2 py-1 rounded">
                     <CornerDownRight className="w-3 h-3 text-zinc-500 mt-0.5 shrink-0" />
                     <span className="truncate">{link.contextSnippet}</span>
                   </div>
@@ -145,7 +145,7 @@ export const BacklinksPanel: FC<BacklinksPanelProps> = ({
         <div className="p-3">
           {forwardLinks.length === 0 ? (
             <div className="py-3 px-2 text-zinc-500 text-xs">
-              No outgoing wikilinks found in this note. Add one using <code className="bg-[#161b22] px-1 py-0.5 rounded text-sky-400 font-mono">[[NoteName]]</code>.
+              No outgoing wikilinks found in this note. Add one using <code className="bg-leaf px-1 py-0.5 rounded text-sky-400 font-mono">[[NoteName]]</code>.
             </div>
           ) : (
             <ul className="space-y-2 max-h-48 overflow-y-auto pr-1">
@@ -166,7 +166,7 @@ export const BacklinksPanel: FC<BacklinksPanelProps> = ({
                         onCreateFile?.(targetPath);
                       }
                     }}
-                    className="p-2.5 rounded-lg bg-[#161b22] hover:bg-[#21262d] border border-[#30363d]/60 cursor-pointer transition-colors flex items-center justify-between group"
+                    className="p-2.5 rounded-lg bg-leaf hover:bg-rule border border-rule-2/60 cursor-pointer transition-colors flex items-center justify-between group"
                   >
                     <div className="flex items-center gap-2 truncate">
                       {isResolved ? (

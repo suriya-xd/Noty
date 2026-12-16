@@ -40,7 +40,7 @@ export const CanvasGroupNode: FC<CanvasGroupNodeProps> = ({
       }}
     >
       {/* Group Header Label */}
-      <div className="absolute top-2 left-3 pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#161b22]/90 border border-[#30363d] backdrop-blur-sm shadow-sm group">
+      <div className="absolute top-2 left-3 pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-leaf/90 border border-rule-2 backdrop-blur-sm shadow-sm group">
         <Folder className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
         {isEditing ? (
           <div className="flex items-center gap-1">
@@ -59,7 +59,7 @@ export const CanvasGroupNode: FC<CanvasGroupNodeProps> = ({
                 }
               }}
               style={{ fontSize: `${labelFontSize}px` }}
-              className="bg-[#0d1117] border border-sky-500 rounded px-1.5 py-0.5 text-white outline-none w-36 font-semibold"
+              className="bg-page border border-sky-500 rounded px-1.5 py-0.5 text-white outline-none w-36 font-semibold"
             />
             <button
               onClick={handleFinish}

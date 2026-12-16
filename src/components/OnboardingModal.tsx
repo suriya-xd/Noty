@@ -108,8 +108,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ isOpen, onAuthentica
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
-      <div className="bg-[#0d1117] border border-[#30363d] rounded-2xl shadow-2xl w-full max-w-xl text-zinc-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
-        <div className="px-6 py-5 border-b border-[#30363d] bg-[#161b22]/90 flex items-center gap-3">
+      <div className="bg-page border border-rule-2 rounded-2xl shadow-2xl w-full max-w-xl text-zinc-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+        <div className="px-6 py-5 border-b border-rule-2 bg-leaf/90 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 via-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-sky-500/25">
             <Sparkles className="w-5 h-5 text-white" />
           </div>
@@ -135,7 +135,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ isOpen, onAuthentica
 
             {/* Device Flow Interactive Card */}
             {!deviceFlowData ? (
-              <div className="max-w-md mx-auto p-6 bg-[#161b22]/90 border border-[#30363d] rounded-2xl text-center space-y-4 shadow-xl">
+              <div className="max-w-md mx-auto p-6 bg-leaf/90 border border-rule-2 rounded-2xl text-center space-y-4 shadow-xl">
                 <p className="text-xs text-zinc-300 leading-relaxed">
                   You'll get a short code to enter on GitHub. No password is stored in the app.
                 </p>
@@ -168,7 +168,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ isOpen, onAuthentica
                 )}
               </div>
             ) : (
-              <div className="max-w-md mx-auto p-6 bg-[#161b22] border border-sky-500/30 rounded-2xl space-y-5 shadow-2xl relative overflow-hidden">
+              <div className="max-w-md mx-auto p-6 bg-leaf border border-sky-500/30 rounded-2xl space-y-5 shadow-2xl relative overflow-hidden">
                 <div className="text-center space-y-1">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
                     Your one-time code
@@ -179,7 +179,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ isOpen, onAuthentica
                 </div>
 
                 {/* Big User Code Display */}
-                <div className="bg-[#0d1117] border border-[#30363d] rounded-xl p-4 flex items-center justify-between">
+                <div className="bg-page border border-rule-2 rounded-xl p-4 flex items-center justify-between">
                   <div>
                     <div className="text-[10px] text-zinc-500 uppercase font-mono tracking-wider">
                       One-time code
@@ -196,7 +196,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ isOpen, onAuthentica
                       setCodeCopied(true);
                       setTimeout(() => setCodeCopied(false), 3000);
                     }}
-                    className="px-3 py-2 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-zinc-200 border border-[#30363d] text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3 py-2 rounded-lg bg-rule hover:bg-rule-2 text-zinc-200 border border-rule-2 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                     title="Copy code to clipboard"
                   >
                     {codeCopied ? (
@@ -241,7 +241,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ isOpen, onAuthentica
                     type="button"
                     onClick={handleStartDeviceFlow}
                     disabled={isStartingDeviceFlow}
-                    className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-[#21262d]"
+                    className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-rule"
                     title="Get a new code"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isStartingDeviceFlow ? "animate-spin" : ""}`} />
@@ -259,7 +259,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ isOpen, onAuthentica
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-[#30363d] bg-[#161b22] flex items-center justify-end">
+        <div className="px-6 py-4 border-t border-rule-2 bg-leaf flex items-center justify-end">
           {onCancel && (
             <button
               type="button"

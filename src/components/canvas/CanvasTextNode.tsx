@@ -73,7 +73,7 @@ export const CanvasTextNode: FC<CanvasTextNodeProps> = ({
               handleFinishEditing();
             }}
             title="Done editing (Ctrl+Enter)"
-            className="p-1.5 rounded-md bg-[#0d1117]/80 hover:bg-[#21262d] text-emerald-400 transition-colors cursor-pointer"
+            className="p-1.5 rounded-md bg-page/80 hover:bg-rule text-emerald-400 transition-colors cursor-pointer"
           >
             <Check className="w-3.5 h-3.5" />
           </button>
@@ -84,7 +84,7 @@ export const CanvasTextNode: FC<CanvasTextNodeProps> = ({
               setIsEditing(true);
             }}
             title="Edit text (Double-click)"
-            className="p-1.5 rounded-md bg-[#0d1117]/80 hover:bg-[#21262d] text-zinc-400 hover:text-white transition-all cursor-pointer opacity-0 group-hover/text:opacity-100 [@media(pointer:coarse)]:opacity-60"
+            className="p-1.5 rounded-md bg-page/80 hover:bg-rule text-zinc-400 hover:text-white transition-all cursor-pointer opacity-0 group-hover/text:opacity-100 [@media(pointer:coarse)]:opacity-60"
           >
             <Edit3 className="w-3 h-3" />
           </button>
@@ -93,7 +93,7 @@ export const CanvasTextNode: FC<CanvasTextNodeProps> = ({
 
       {/* Content Area */}
       <div
-        className="flex-1 overflow-auto p-3 bg-[#161b22]/90 flex flex-col justify-start"
+        className="flex-1 overflow-auto p-3 bg-leaf/90 flex flex-col justify-start"
         style={{ fontSize: `${dynamicFontSize}px` }}
         onDoubleClick={(e) => {
           e.stopPropagation();

@@ -137,9 +137,9 @@ export const Dashboard: FC<DashboardProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-y-auto bg-[#0d1117] text-zinc-100 select-none">
+    <div className="flex-1 flex flex-col h-full overflow-y-auto bg-page text-zinc-100 select-none">
       {/* Header banner */}
-      <div className="border-b border-[#30363d]/70 bg-gradient-to-b from-[#161b22] to-[#0d1117]/60 px-8 py-7">
+      <div className="border-b border-rule-2/70 bg-gradient-to-b from-leaf to-page/60 px-8 py-7">
         <div className="max-w-6xl mx-auto">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             {/* Title & Branding */}
@@ -174,7 +174,7 @@ export const Dashboard: FC<DashboardProps> = ({
               <button
                 type="button"
                 onClick={() => handleStartCreate("folder")}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-[#21262d] hover:bg-[#30363d] text-zinc-200 border border-[#30363d] hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-rule hover:bg-rule-2 text-zinc-200 border border-rule-2 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
                 title="Create a new folder at root"
               >
                 <FolderPlus className="w-3.5 h-3.5 text-amber-400" />
@@ -184,16 +184,16 @@ export const Dashboard: FC<DashboardProps> = ({
           </div>
 
           {/* Quick Metrics Bar & Search Filter */}
-          <div className="mt-6 flex flex-col md:flex-row md:items-center justify-between gap-4 pt-4 border-t border-[#30363d]/40">
+          <div className="mt-6 flex flex-col md:flex-row md:items-center justify-between gap-4 pt-4 border-t border-rule-2/40">
             {/* Quick Stats Badges */}
             <div className="flex items-center flex-wrap gap-2 text-xs">
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#161b22] border border-[#30363d] text-zinc-300">
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-leaf border border-rule-2 text-zinc-300">
                 <FileText className="w-3.5 h-3.5 text-sky-400" />
                 <span className="font-semibold text-white">{totalNotesCount}</span>
                 <span className="text-zinc-400">{totalNotesCount === 1 ? "note" : "notes"}</span>
               </div>
 
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#161b22] border border-[#30363d] text-zinc-300">
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-leaf border border-rule-2 text-zinc-300">
                 <Folder className="w-3.5 h-3.5 text-amber-400" />
                 <span className="font-semibold text-white">{totalFoldersCount}</span>
                 <span className="text-zinc-400">{totalFoldersCount === 1 ? "folder" : "folders"}</span>
@@ -209,7 +209,7 @@ export const Dashboard: FC<DashboardProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter top hierarchy..."
-                className="w-full bg-[#161b22] border border-[#30363d] focus:border-sky-500 text-xs rounded-lg pl-8 pr-3 py-1.5 text-zinc-200 placeholder-zinc-500 outline-none transition-colors"
+                className="w-full bg-leaf border border-rule-2 focus:border-sky-500 text-xs rounded-lg pl-8 pr-3 py-1.5 text-zinc-200 placeholder-zinc-500 outline-none transition-colors"
               />
               {searchQuery && (
                 <button
@@ -226,7 +226,7 @@ export const Dashboard: FC<DashboardProps> = ({
           {creatingType && (
             <form
               onSubmit={handleCreateSubmit}
-              className="mt-4 p-3 rounded-lg bg-[#161b22] border border-sky-500/50 flex items-center gap-2 animate-fadeIn"
+              className="mt-4 p-3 rounded-lg bg-leaf border border-sky-500/50 flex items-center gap-2 animate-fadeIn"
             >
               <div className="flex items-center gap-1.5 text-xs font-medium text-sky-400 px-2 py-1 rounded bg-sky-500/10 border border-sky-500/20">
                 {creatingType === "file" ? <FilePlus className="w-3.5 h-3.5" /> : <FolderPlus className="w-3.5 h-3.5" />}
@@ -240,7 +240,7 @@ export const Dashboard: FC<DashboardProps> = ({
                 value={createInputValue}
                 onChange={(e) => setCreateInputValue(e.target.value)}
                 placeholder={creatingType === "file" ? "e.g. Daily Standup.md" : "e.g. Research"}
-                className="flex-1 bg-[#0d1117] border border-[#30363d] focus:border-sky-500 text-xs text-white rounded px-2.5 py-1.5 outline-none font-mono"
+                className="flex-1 bg-page border border-rule-2 focus:border-sky-500 text-xs text-white rounded px-2.5 py-1.5 outline-none font-mono"
                 onKeyDown={(e) => {
                   if (e.key === "Escape") handleCancelCreate();
                 }}
@@ -255,7 +255,7 @@ export const Dashboard: FC<DashboardProps> = ({
               <button
                 type="button"
                 onClick={handleCancelCreate}
-                className="p-1.5 rounded hover:bg-[#21262d] text-zinc-400 hover:text-white cursor-pointer"
+                className="p-1.5 rounded hover:bg-rule text-zinc-400 hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -279,7 +279,7 @@ export const Dashboard: FC<DashboardProps> = ({
                 <h2 className="text-sm font-semibold text-white tracking-wide uppercase">
                   {quick.kind === "pinned" ? "Pinned" : "Recently opened"}
                 </h2>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[#161b22] border border-[#30363d] text-zinc-400 font-mono">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-leaf border border-rule-2 text-zinc-400 font-mono">
                   {quick.items.length}
                 </span>
               </div>
@@ -302,7 +302,7 @@ export const Dashboard: FC<DashboardProps> = ({
                 return (
                   <div
                     key={item.path}
-                    className="group relative bg-[#161b22]/70 hover:bg-[#1c2128] border border-[#30363d]/80 hover:border-sky-500/40 rounded-xl transition-colors"
+                    className="group relative bg-leaf/70 hover:bg-leaf-2 border border-rule-2/80 hover:border-sky-500/40 rounded-xl transition-colors"
                   >
                     <button
                       type="button"
@@ -329,7 +329,7 @@ export const Dashboard: FC<DashboardProps> = ({
                       onClick={() => togglePin(item.path, item.isFolder)}
                       title={quick.kind === "pinned" ? `Unpin ${label}` : `Pin ${label}`}
                       aria-label={quick.kind === "pinned" ? `Unpin ${label}` : `Pin ${label}`}
-                      className={`absolute top-2 right-2 p-1.5 rounded-md transition-all cursor-pointer hover:bg-[#30363d] ${
+                      className={`absolute top-2 right-2 p-1.5 rounded-md transition-all cursor-pointer hover:bg-rule-2 ${
                         quick.kind === "pinned"
                           ? "text-sky-400 opacity-60 group-hover:opacity-100"
                           : "text-zinc-500 hover:text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
@@ -352,7 +352,7 @@ export const Dashboard: FC<DashboardProps> = ({
               <h2 className="text-sm font-semibold text-white tracking-wide uppercase">
                 Folders
               </h2>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-[#161b22] border border-[#30363d] text-zinc-400 font-mono">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-leaf border border-rule-2 text-zinc-400 font-mono">
                 {topFolders.length}
               </span>
             </div>
@@ -368,7 +368,7 @@ export const Dashboard: FC<DashboardProps> = ({
           </div>
 
           {topFolders.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#30363d] bg-[#161b22]/30 p-6 text-center text-xs text-zinc-500">
+            <div className="rounded-xl border border-dashed border-rule-2 bg-leaf/30 p-6 text-center text-xs text-zinc-500">
               No top-level folders found. Click <span className="text-amber-400 font-medium">Add Folder</span> to organize your notes.
             </div>
           ) : (
@@ -380,7 +380,7 @@ export const Dashboard: FC<DashboardProps> = ({
                 return (
                   <div
                     key={folder.path}
-                    className="group bg-[#161b22]/70 hover:bg-[#1c2128] border border-[#30363d]/80 hover:border-amber-500/40 rounded-xl p-4 transition-all duration-200 flex flex-col justify-between shadow-sm"
+                    className="group bg-leaf/70 hover:bg-leaf-2 border border-rule-2/80 hover:border-amber-500/40 rounded-xl p-4 transition-all duration-200 flex flex-col justify-between shadow-sm"
                   >
                     <div>
                       {/* Folder Title & Note Counter */}
@@ -404,7 +404,7 @@ export const Dashboard: FC<DashboardProps> = ({
                           type="button"
                           onClick={() => handleStartCreate("file", folder.path)}
                           title={`Create note inside ${folder.name}`}
-                          className="opacity-0 group-hover:opacity-100 flex items-center gap-1 text-[11px] font-medium text-amber-400 hover:text-amber-300 px-2 py-1 rounded bg-[#21262d] hover:bg-[#30363d] transition-all cursor-pointer"
+                          className="opacity-0 group-hover:opacity-100 flex items-center gap-1 text-[11px] font-medium text-amber-400 hover:text-amber-300 px-2 py-1 rounded bg-rule hover:bg-rule-2 transition-all cursor-pointer"
                         >
                           <Plus className="w-3 h-3" />
                           <span>note</span>
@@ -412,7 +412,7 @@ export const Dashboard: FC<DashboardProps> = ({
                       </div>
 
                       {/* Sub-notes preview chips */}
-                      <div className="mt-3 pt-3 border-t border-[#30363d]/40">
+                      <div className="mt-3 pt-3 border-t border-rule-2/40">
                         {hasChildren ? (
                           <div className="space-y-1">
                             <div className="text-[10px] uppercase font-mono text-zinc-500 mb-1">
@@ -426,8 +426,8 @@ export const Dashboard: FC<DashboardProps> = ({
                                   onClick={() => !child.isDirectory && onSelectFile(child.path)}
                                   className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono transition-colors truncate max-w-full ${
                                     child.isDirectory
-                                      ? "bg-[#21262d] text-amber-400/80 cursor-default"
-                                      : "bg-[#0d1117] hover:bg-sky-500/20 text-zinc-300 hover:text-sky-300 border border-[#30363d] hover:border-sky-500/40 cursor-pointer"
+                                      ? "bg-rule text-amber-400/80 cursor-default"
+                                      : "bg-page hover:bg-sky-500/20 text-zinc-300 hover:text-sky-300 border border-rule-2 hover:border-sky-500/40 cursor-pointer"
                                   }`}
                                   title={child.path}
                                 >
@@ -463,7 +463,7 @@ export const Dashboard: FC<DashboardProps> = ({
               <h2 className="text-sm font-semibold text-white tracking-wide uppercase">
                 {topNotes.some((n) => n.name.endsWith(".canvas")) ? "Notes & canvases" : "Notes"}
               </h2>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-[#161b22] border border-[#30363d] text-zinc-400 font-mono">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-leaf border border-rule-2 text-zinc-400 font-mono">
                 {topNotes.length}
               </span>
             </div>
@@ -479,7 +479,7 @@ export const Dashboard: FC<DashboardProps> = ({
           </div>
 
           {topNotes.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#30363d] bg-[#161b22]/30 p-8 text-center text-xs text-zinc-500">
+            <div className="rounded-xl border border-dashed border-rule-2 bg-leaf/30 p-8 text-center text-xs text-zinc-500">
               No top-level notes found. Click <span className="text-sky-400 font-medium">Add Note</span> to start writing.
             </div>
           ) : (
@@ -493,7 +493,7 @@ export const Dashboard: FC<DashboardProps> = ({
                   <div
                     key={note.path}
                     onClick={() => onSelectFile(note.path)}
-                    className="group bg-[#161b22]/70 hover:bg-[#1c2128] border border-[#30363d]/80 hover:border-sky-500/50 hover:shadow-lg hover:shadow-sky-500/5 rounded-xl p-4 transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[125px]"
+                    className="group bg-leaf/70 hover:bg-leaf-2 border border-rule-2/80 hover:border-sky-500/50 hover:shadow-lg hover:shadow-sky-500/5 rounded-xl p-4 transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[125px]"
                   >
                     <div>
                       {/* Note Header & Status Badge */}
@@ -555,7 +555,7 @@ export const Dashboard: FC<DashboardProps> = ({
                     </div>
 
                     {/* Bottom Action Footer */}
-                    <div className="mt-4 pt-2.5 border-t border-[#30363d]/40 flex items-center justify-between text-xs text-zinc-400 group-hover:text-sky-300 transition-colors">
+                    <div className="mt-4 pt-2.5 border-t border-rule-2/40 flex items-center justify-between text-xs text-zinc-400 group-hover:text-sky-300 transition-colors">
                       <span className="text-[11px] font-medium">{note.name.endsWith(".canvas") ? "Open canvas" : "Open note"}</span>
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                     </div>

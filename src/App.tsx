@@ -162,6 +162,12 @@ export default function App() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // The phone layout has its own palette and type (index.css, html.m-theme); the system bars follow it.
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("m-theme", isMobile);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isMobile ? "#15130f" : "#0d1117");
+  }, [isMobile]);
+
   // 1. Refresh repository and file status
   const refreshStatus = useCallback(async (path = vaultPath) => {
     try {
@@ -928,7 +934,7 @@ export default function App() {
   const previewOpened = useOpenedOnce(!!previewImage);
 
   return (
-    <div className="flex flex-col h-app w-screen overflow-hidden bg-[#0d1117] text-white select-none">
+    <div className="flex flex-col h-app w-screen overflow-hidden bg-page text-white select-none">
       <Suspense fallback={null}>
         {isMobile ? (
           // ================= ANDROID MOBILE LAYOUT (STITCH REDESIGN) =================
@@ -1198,7 +1204,7 @@ export default function App() {
       {toastMessage && (
         <div
           role="status"
-          className={`fixed z-[70] rounded-xl shadow-2xl border font-medium flex items-center gap-2 m-toast-in ${
+          className={`fixed z-[70] rounded-xl shadow-2xl border font-medium flex items-center gap-2 ${isMobile ? "m-toast-in" : "animate-fadeIn"} ${
             isMobile
               ? "left-3 right-3 top-[calc(env(safe-area-inset-top,0px)+8px)] px-4 py-3 text-sm pointer-events-none"
               : "bottom-5 left-1/2 -translate-x-1/2 max-w-[min(90vw,32rem)] px-4 py-2.5 text-xs"

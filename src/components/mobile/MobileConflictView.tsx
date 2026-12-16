@@ -76,20 +76,20 @@ export const MobileConflictView: FC<MobileConflictViewProps> = ({ conflicts, isO
   ];
 
   return (
-    <div className="m-shell fixed inset-0 z-50 bg-[#0d1117] text-[#e6edf3] flex flex-col m-fade-in">
-      <header className="pt-safe border-b border-[#21262d] shrink-0">
+    <div className="m-shell fixed inset-0 z-50 bg-page text-ink flex flex-col m-screen-in">
+      <header className="pt-safe border-b border-rule shrink-0">
         <div className="h-14 px-1.5 flex items-center gap-0.5">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close without resolving"
-            className="w-11 h-11 rounded-full flex items-center justify-center text-[#8b949e] active:bg-[#21262d]"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-soft active:bg-rule"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="flex-1 min-w-0 px-2">
-            <h1 className="text-[16px] font-semibold text-[#f0f6fc] leading-tight">Resolve conflicts</h1>
-            <p className="text-[12px] text-[#8b949e] leading-tight mt-0.5">
+            <h1 className="text-[16px] font-semibold text-ink-hi leading-tight">Resolve conflicts</h1>
+            <p className="text-[12px] text-soft leading-tight mt-0.5">
               {remaining === 0 ? "All files decided" : `${remaining} of ${conflicts.length} left to decide`}
             </p>
           </div>
@@ -97,7 +97,7 @@ export const MobileConflictView: FC<MobileConflictViewProps> = ({ conflicts, isO
       </header>
 
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4">
-        <p className="text-[15px] leading-relaxed text-[#8b949e]">
+        <p className="text-[15px] leading-relaxed text-soft">
           This note changed both here and on another device. Choose the version to keep.
         </p>
 
@@ -108,15 +108,15 @@ export const MobileConflictView: FC<MobileConflictViewProps> = ({ conflicts, isO
               aria-label="Previous file"
               disabled={index === 0}
               onClick={() => setIndex(index - 1)}
-              className="w-11 h-11 rounded-full flex items-center justify-center text-[#8b949e] active:bg-[#21262d] disabled:opacity-30"
+              className="w-11 h-11 rounded-full flex items-center justify-center text-soft active:bg-rule disabled:opacity-30"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
           )}
           <div className="flex-1 min-w-0 text-center">
-            <p className="font-mono text-[14px] text-[#f0f6fc] truncate">{current.path}</p>
+            <p className="font-mono text-[14px] text-ink-hi truncate">{current.path}</p>
             {many && (
-              <p className="text-[12px] text-[#8b949e]">
+              <p className="text-[12px] text-soft">
                 File {index + 1} of {conflicts.length}
               </p>
             )}
@@ -127,7 +127,7 @@ export const MobileConflictView: FC<MobileConflictViewProps> = ({ conflicts, isO
               aria-label="Next file"
               disabled={index >= conflicts.length - 1}
               onClick={() => setIndex(index + 1)}
-              className="w-11 h-11 rounded-full flex items-center justify-center text-[#8b949e] active:bg-[#21262d] disabled:opacity-30"
+              className="w-11 h-11 rounded-full flex items-center justify-center text-soft active:bg-rule disabled:opacity-30"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -139,15 +139,15 @@ export const MobileConflictView: FC<MobileConflictViewProps> = ({ conflicts, isO
           return (
             <section
               key={v.id}
-              className={`rounded-2xl bg-[#161b22] border-2 overflow-hidden transition-colors ${
-                selected ? v.ring : "border-[#21262d]"
+              className={`rounded-2xl bg-leaf border-2 overflow-hidden transition-colors ${
+                selected ? v.ring : "border-rule"
               }`}
             >
               <div className="px-4 pt-3.5 pb-2 flex items-center gap-2">
                 <v.icon className={`w-4 h-4 ${v.accent}`} />
-                <h2 className="text-[14px] font-semibold text-[#f0f6fc]">{v.label}</h2>
+                <h2 className="text-[14px] font-semibold text-ink-hi">{v.label}</h2>
               </div>
-              <pre className="mx-4 rounded-xl bg-[#0d1117] border border-[#21262d] p-3 font-mono text-[13px] leading-relaxed text-[#c9d1d9] whitespace-pre-wrap break-words max-h-52 overflow-y-auto select-text">
+              <pre className="mx-4 rounded-xl bg-page border border-rule p-3 font-mono text-[13px] leading-relaxed text-ink-2 whitespace-pre-wrap break-words max-h-52 overflow-y-auto select-text">
                 {v.content || "(empty file)"}
               </pre>
               <div className="p-4">
@@ -156,7 +156,7 @@ export const MobileConflictView: FC<MobileConflictViewProps> = ({ conflicts, isO
                   aria-pressed={selected}
                   onClick={() => choose(v.id)}
                   className={`w-full h-12 rounded-xl text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors ${
-                    selected ? "bg-[#f0f6fc] text-[#0d1117]" : "bg-[#21262d] text-[#f0f6fc] active:bg-[#30363d]"
+                    selected ? "bg-ink-hi text-page" : "bg-rule text-ink-hi active:bg-rule-2"
                   }`}
                 >
                   {selected && <Check className="w-4 h-4" />}
@@ -172,14 +172,14 @@ export const MobileConflictView: FC<MobileConflictViewProps> = ({ conflicts, isO
             <button
               type="button"
               onClick={() => chooseAll("local")}
-              className="flex-1 h-11 rounded-xl border border-[#30363d] text-[14px] font-medium text-[#c9d1d9] active:bg-[#161b22]"
+              className="flex-1 h-11 rounded-xl border border-rule-2 text-[14px] font-medium text-ink-2 active:bg-leaf"
             >
               Keep mine for all
             </button>
             <button
               type="button"
               onClick={() => chooseAll("remote")}
-              className="flex-1 h-11 rounded-xl border border-[#30363d] text-[14px] font-medium text-[#c9d1d9] active:bg-[#161b22]"
+              className="flex-1 h-11 rounded-xl border border-rule-2 text-[14px] font-medium text-ink-2 active:bg-leaf"
             >
               Keep the other for all
             </button>
@@ -187,13 +187,13 @@ export const MobileConflictView: FC<MobileConflictViewProps> = ({ conflicts, isO
         )}
       </div>
 
-      <div className="shrink-0 border-t border-[#21262d] bg-[#161b22] pb-safe">
+      <div className="shrink-0 border-t border-rule bg-leaf pb-safe">
         <div className="p-3 max-w-xl mx-auto">
           <button
             type="button"
             disabled={remaining > 0}
             onClick={apply}
-            className="w-full h-[52px] rounded-xl bg-sky-500 text-[#04121d] text-[16px] font-semibold active:bg-sky-400 disabled:bg-[#21262d] disabled:text-[#8b949e]"
+            className="w-full h-[52px] rounded-xl bg-sky-500 text-on-accent text-[16px] font-semibold active:bg-sky-400 disabled:bg-rule disabled:text-soft"
           >
             {remaining > 0
               ? many

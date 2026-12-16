@@ -154,13 +154,13 @@ class ImageWidget extends WidgetType {
 
     const inner = document.createElement("div");
     inner.className =
-      "relative inline-block max-w-full rounded-xl overflow-hidden border border-[#30363d] bg-[#161b22] hover:border-purple-500/60 shadow-lg hover:shadow-purple-500/10 transition-colors cursor-pointer group";
+      "relative inline-block max-w-full rounded-xl overflow-hidden border border-rule-2 bg-leaf hover:border-purple-500/60 shadow-lg hover:shadow-purple-500/10 transition-colors cursor-pointer group";
 
     const img = document.createElement("img");
     img.src = this.src;
     img.alt = this.alt;
     img.draggable = false;
-    img.className = "max-w-full object-contain rounded-xl block bg-[#0d1117]/60";
+    img.className = "max-w-full object-contain rounded-xl block bg-page/60";
     img.loading = "lazy";
     const applyWidth = (w: number | null) => {
       if (w) {
@@ -178,7 +178,7 @@ class ImageWidget extends WidgetType {
     overlay.className =
       "absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none";
     overlay.innerHTML = `
-      <span class="px-3 py-1.5 bg-[#161b22]/90 border border-purple-500/40 rounded-lg shadow-xl backdrop-blur-md flex items-center gap-1.5 text-purple-200 text-xs font-medium">
+      <span class="px-3 py-1.5 bg-leaf/90 border border-purple-500/40 rounded-lg shadow-xl backdrop-blur-md flex items-center gap-1.5 text-purple-200 text-xs font-medium">
         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-purple-400"><path d="M15 3h6v6"></path><path d="M9 21H3v-6"></path><path d="M21 3l-7 7"></path><path d="M3 21l7-7"></path></svg>
         <span>Click to Preview</span>
       </span>
@@ -747,8 +747,8 @@ export const obsidianTheme = EditorView.theme({
   "&": {
     height: "100%",
     fontSize: "15px",
-    backgroundColor: "#0d1117",
-    color: "#e6edf3",
+    backgroundColor: "var(--color-page)",
+    color: "var(--color-ink)",
     fontFamily:
       '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
   },
@@ -762,7 +762,7 @@ export const obsidianTheme = EditorView.theme({
     margin: "0 auto",
     padding: "32px 32px 120px 32px",
     lineHeight: "1.75",
-    caretColor: "#38bdf8",
+    caretColor: "var(--md-accent, #38bdf8)",
   },
   ".cm-line": {
     padding: "2px 0",
@@ -775,7 +775,7 @@ export const obsidianTheme = EditorView.theme({
     backgroundColor: "transparent",
   },
   "&.cm-focused .cm-cursor": {
-    borderLeftColor: "#38bdf8",
+    borderLeftColor: "var(--md-accent, #38bdf8)",
     borderLeftWidth: "2px",
   },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": {
@@ -790,12 +790,12 @@ export const obsidianTheme = EditorView.theme({
   ".cm-md-h1": {
     fontSize: "2.1rem !important",
     fontWeight: "800 !important",
-    color: "#ffffff !important",
+    color: "var(--md-strong, #ffffff) !important",
     letterSpacing: "-0.025em !important",
     lineHeight: "1.3 !important",
     paddingTop: "28px !important",
     paddingBottom: "22px !important",
-    backgroundImage: "linear-gradient(#30363d, #30363d) !important",
+    backgroundImage: "linear-gradient(var(--color-rule-2), var(--color-rule-2)) !important",
     backgroundSize: "100% 1px !important",
     backgroundPosition: "0 calc(100% - 14px) !important",
     backgroundRepeat: "no-repeat !important",
@@ -803,7 +803,7 @@ export const obsidianTheme = EditorView.theme({
   ".cm-md-h2": {
     fontSize: "1.6rem !important",
     fontWeight: "700 !important",
-    color: "#7dd3fc !important",
+    color: "var(--md-h2, #7dd3fc) !important",
     letterSpacing: "-0.02em !important",
     lineHeight: "1.35 !important",
     paddingTop: "24px !important",
@@ -816,7 +816,7 @@ export const obsidianTheme = EditorView.theme({
   ".cm-md-h3": {
     fontSize: "1.3rem !important",
     fontWeight: "600 !important",
-    color: "#a5b4fc !important",
+    color: "var(--md-h3, #a5b4fc) !important",
     letterSpacing: "-0.015em !important",
     lineHeight: "1.4 !important",
     paddingTop: "20px !important",
@@ -825,21 +825,21 @@ export const obsidianTheme = EditorView.theme({
   ".cm-md-h4": {
     fontSize: "1.12rem !important",
     fontWeight: "600 !important",
-    color: "#c4b5fd !important",
+    color: "var(--md-h4, #c4b5fd) !important",
     paddingTop: "16px !important",
     paddingBottom: "6px !important",
   },
   ".cm-md-h5": {
     fontSize: "1.0rem !important",
     fontWeight: "600 !important",
-    color: "#e2e8f0 !important",
+    color: "var(--md-text-2, #e2e8f0) !important",
     paddingTop: "14px !important",
     paddingBottom: "4px !important",
   },
   ".cm-md-h6": {
     fontSize: "0.85rem !important",
     fontWeight: "600 !important",
-    color: "#94a3b8 !important",
+    color: "var(--md-dim, #94a3b8) !important",
     textTransform: "uppercase !important",
     letterSpacing: "0.06em !important",
     paddingTop: "12px !important",
@@ -848,7 +848,7 @@ export const obsidianTheme = EditorView.theme({
 
   // Syntax Marker Active Pill (shown only while editing on that line)
   ".cm-md-marker-active": {
-    color: "#38bdf8 !important",
+    color: "var(--md-accent, #38bdf8) !important",
     opacity: "1 !important",
     fontFamily:
       'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important',
@@ -863,34 +863,34 @@ export const obsidianTheme = EditorView.theme({
   // Inline formatting classes
   ".cm-md-bold": {
     fontWeight: "700 !important",
-    color: "#ffffff !important",
+    color: "var(--md-strong, #ffffff) !important",
   },
   ".cm-md-italic": {
     fontStyle: "italic !important",
-    color: "#e2e8f0 !important",
+    color: "var(--md-text-2, #e2e8f0) !important",
   },
   ".cm-md-strikethrough": {
     textDecoration: "line-through !important",
-    color: "#94a3b8 !important",
+    color: "var(--md-dim, #94a3b8) !important",
   },
   ".cm-md-inline-code": {
     fontFamily:
       'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important',
     fontSize: "0.9em !important",
     backgroundColor: "rgba(22, 27, 34, 0.9) !important",
-    border: "1px solid #30363d !important",
-    color: "#7dd3fc !important",
+    border: "1px solid var(--color-rule-2) !important",
+    color: "var(--md-accent-2, #7dd3fc) !important",
     padding: "1.5px 5px !important",
     borderRadius: "5px !important",
   },
 
   // Blockquotes
   ".cm-md-quote": {
-    borderLeft: "3px solid #38bdf8 !important",
+    borderLeft: "3px solid var(--md-accent, #38bdf8) !important",
     backgroundColor: "rgba(56, 189, 248, 0.04) !important",
     paddingLeft: "14px !important",
     fontStyle: "italic !important",
-    color: "#cbd5e1 !important",
+    color: "var(--md-quote, #cbd5e1) !important",
     borderRadius: "0 6px 6px 0 !important",
   },
 
@@ -906,16 +906,16 @@ export const obsidianTheme = EditorView.theme({
     appearance: "none !important",
     width: "16px !important",
     height: "16px !important",
-    border: "1.5px solid #484f58 !important",
+    border: "1.5px solid var(--color-faint) !important",
     borderRadius: "4px !important",
-    backgroundColor: "#161b22 !important",
+    backgroundColor: "var(--color-leaf) !important",
     cursor: "pointer !important",
     position: "relative !important",
     margin: "0 !important",
     transition: "all 0.15s ease !important",
     "&:checked": {
-      backgroundColor: "#0284c7 !important",
-      borderColor: "#38bdf8 !important",
+      backgroundColor: "var(--md-check, #0284c7) !important",
+      borderColor: "var(--md-accent, #38bdf8) !important",
       "&::after": {
         content: '"" !important',
         position: "absolute !important",
@@ -929,20 +929,20 @@ export const obsidianTheme = EditorView.theme({
       },
     },
     "&:hover": {
-      borderColor: "#38bdf8 !important",
+      borderColor: "var(--md-accent, #38bdf8) !important",
       boxShadow: "0 0 8px rgba(56, 189, 248, 0.3) !important",
     },
   },
   ".cm-md-task-done": {
-    color: "#8b949e !important",
+    color: "var(--color-soft) !important",
     textDecoration: "line-through !important",
-    textDecorationColor: "#64748b !important",
+    textDecorationColor: "var(--md-dimmer, #64748b) !important",
   },
 
   // Horizontal Rule
   ".cm-md-hr-widget": {
     height: "1px !important",
-    backgroundColor: "#30363d !important",
+    backgroundColor: "var(--color-rule-2) !important",
     margin: "24px 0 !important",
     width: "100% !important",
   },
@@ -952,28 +952,28 @@ export const obsidianTheme = EditorView.theme({
     fontFamily:
       'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important',
     fontSize: "13.5px !important",
-    backgroundColor: "#161b22 !important",
+    backgroundColor: "var(--color-leaf) !important",
     paddingLeft: "16px !important",
     paddingRight: "16px !important",
     lineHeight: "1.6 !important",
-    color: "#7dd3fc !important",
+    color: "var(--md-accent-2, #7dd3fc) !important",
   },
 
   // Wikilinks
   ".cm-md-wikilink": {
     cursor: "pointer !important",
-    color: "#38bdf8 !important",
+    color: "var(--md-accent, #38bdf8) !important",
     textDecoration: "underline !important",
     textUnderlineOffset: "3px !important",
     "&:hover": {
-      color: "#7dd3fc !important",
-      textDecorationColor: "#7dd3fc !important",
+      color: "var(--md-accent-2, #7dd3fc) !important",
+      textDecorationColor: "var(--md-accent-2, #7dd3fc) !important",
     },
   },
   ".cm-md-wikilink-unresolved": {
     cursor: "pointer !important",
-    color: "#94a3b8 !important",
-    borderBottom: "1px dashed #64748b !important",
+    color: "var(--md-dim, #94a3b8) !important",
+    borderBottom: "1px dashed var(--md-dimmer, #64748b) !important",
     "&:hover": {
       color: "#fcd34d !important",
       borderColor: "#f59e0b !important",
@@ -983,19 +983,19 @@ export const obsidianTheme = EditorView.theme({
   // Web links: styled like a web page's hyperlinks, a little apart from note links.
   ".cm-md-link": {
     cursor: "pointer",
-    color: "#58a6ff !important",
+    color: "var(--md-link, #58a6ff) !important",
     textDecoration: "underline !important",
     textDecorationColor: "rgba(88, 166, 255, 0.45) !important",
     textUnderlineOffset: "3px !important",
     textDecorationThickness: "1px !important",
     overflowWrap: "anywhere",
     "&:hover": {
-      color: "#79c0ff !important",
-      textDecorationColor: "#79c0ff !important",
+      color: "var(--md-link-hover, #79c0ff) !important",
+      textDecorationColor: "var(--md-link-hover, #79c0ff) !important",
     },
   },
   ".cm-md-link-source": {
-    color: "#8b949e",
+    color: "var(--color-soft)",
     overflowWrap: "anywhere",
   },
 

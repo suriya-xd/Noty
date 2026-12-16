@@ -83,11 +83,11 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
   return (
     <>
       {/* 1. Main Bottom-Right Zoom & Navigation Controls */}
-      <div data-canvas-ui className="canvas-zoombar absolute bottom-5 right-5 z-40 flex items-center gap-1.5 p-1.5 bg-[#161b22]/90 border border-[#30363d] backdrop-blur-md rounded-xl shadow-2xl text-xs select-none">
+      <div data-canvas-ui className="canvas-zoombar absolute bottom-5 right-5 z-40 flex items-center gap-1.5 p-1.5 bg-leaf/90 border border-rule-2 backdrop-blur-md rounded-xl shadow-2xl text-xs select-none">
         <button
           onClick={onZoomOut}
           title="Zoom out (Ctrl -)"
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-rule transition-colors cursor-pointer"
         >
           <ZoomOut className="w-4 h-4" />
         </button>
@@ -95,7 +95,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
         <button
           onClick={onResetZoom}
           title="Reset zoom to 100%"
-          className="px-2 py-1 rounded-lg text-zinc-300 font-mono text-xs hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer min-w-12 text-center"
+          className="px-2 py-1 rounded-lg text-zinc-300 font-mono text-xs hover:text-white hover:bg-rule transition-colors cursor-pointer min-w-12 text-center"
         >
           {zoomPercent}%
         </button>
@@ -103,17 +103,17 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
         <button
           onClick={onZoomIn}
           title="Zoom in (Ctrl +)"
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-[#21262d] transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-rule transition-colors cursor-pointer"
         >
           <ZoomIn className="w-4 h-4" />
         </button>
 
-        <div className="w-px h-4 bg-[#30363d] mx-0.5" />
+        <div className="w-px h-4 bg-rule-2 mx-0.5" />
 
         <button
           onClick={onZoomToFit}
           title="Zoom to fit all nodes (Shift 1)"
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-sky-400 hover:bg-[#21262d] transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg text-zinc-400 hover:text-sky-400 hover:bg-rule transition-colors cursor-pointer"
         >
           <Maximize2 className="w-4 h-4" />
         </button>
@@ -124,7 +124,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
           className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
             snapGrid
               ? "text-sky-400 bg-sky-500/10 border border-sky-500/30"
-              : "text-zinc-500 hover:text-zinc-300 hover:bg-[#21262d]"
+              : "text-zinc-500 hover:text-zinc-300 hover:bg-rule"
           }`}
         >
           <Grid className="w-4 h-4" />
@@ -132,14 +132,14 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
       </div>
 
       {/* 2. Top-Center Creation & History Toolbar */}
-      <div data-canvas-ui className="canvas-addbar absolute top-[4.25rem] left-5 lg:top-4 lg:left-auto lg:right-5 z-40 flex items-center gap-1.5 p-1.5 bg-[#161b22]/90 border border-[#30363d] backdrop-blur-md rounded-xl shadow-2xl text-xs select-none">
+      <div data-canvas-ui className="canvas-addbar absolute top-[4.25rem] left-5 lg:top-4 lg:left-auto lg:right-5 z-40 flex items-center gap-1.5 p-1.5 bg-leaf/90 border border-rule-2 backdrop-blur-md rounded-xl shadow-2xl text-xs select-none">
         <button
           onClick={onUndo}
           disabled={!canUndo}
           title="Undo (Ctrl+Z)"
           className={`p-1.5 rounded-lg transition-colors ${
             canUndo
-              ? "text-zinc-300 hover:text-white hover:bg-[#21262d] cursor-pointer"
+              ? "text-zinc-300 hover:text-white hover:bg-rule cursor-pointer"
               : "text-zinc-600 cursor-not-allowed"
           }`}
         >
@@ -152,19 +152,19 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
           title="Redo (Ctrl+Shift+Z)"
           className={`p-1.5 rounded-lg transition-colors ${
             canRedo
-              ? "text-zinc-300 hover:text-white hover:bg-[#21262d] cursor-pointer"
+              ? "text-zinc-300 hover:text-white hover:bg-rule cursor-pointer"
               : "text-zinc-600 cursor-not-allowed"
           }`}
         >
           <Redo2 className="w-4 h-4" />
         </button>
 
-        <div className="w-px h-4 bg-[#30363d] mx-1" />
+        <div className="w-px h-4 bg-rule-2 mx-1" />
 
         <button
           onClick={onAddTextNode}
           title="Add Text Card (Double-click canvas)"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-sky-300 hover:bg-[#21262d] transition-colors cursor-pointer font-medium"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-sky-300 hover:bg-rule transition-colors cursor-pointer font-medium"
         >
           <FileText className="w-3.5 h-3.5 text-sky-400" />
           <span>Text</span>
@@ -173,7 +173,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
         <button
           onClick={onAddFileNode}
           title="Add an existing note or create a new one"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-amber-300 hover:bg-[#21262d] transition-colors cursor-pointer font-medium"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-amber-300 hover:bg-rule transition-colors cursor-pointer font-medium"
         >
           <FilePlus className="w-3.5 h-3.5 text-amber-400" />
           <span>Note</span>
@@ -182,7 +182,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
         <button
           onClick={onAddImageNode}
           title="Add Image to Canvas"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-purple-300 hover:bg-[#21262d] transition-colors cursor-pointer font-medium"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-purple-300 hover:bg-rule transition-colors cursor-pointer font-medium"
         >
           <ImageIcon className="w-3.5 h-3.5 text-purple-400" />
           <span>Image</span>
@@ -191,7 +191,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
         <button
           onClick={onAddLinkNode}
           title="Add Web Link Card"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-emerald-300 hover:bg-[#21262d] transition-colors cursor-pointer font-medium"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-emerald-300 hover:bg-rule transition-colors cursor-pointer font-medium"
         >
           <Globe className="w-3.5 h-3.5 text-emerald-400" />
           <span>Link</span>
@@ -200,7 +200,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
         <button
           onClick={onAddGroupNode}
           title="Add Group Container"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-purple-300 hover:bg-[#21262d] transition-colors cursor-pointer font-medium"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-zinc-300 hover:text-purple-300 hover:bg-rule transition-colors cursor-pointer font-medium"
         >
           <FolderPlus className="w-3.5 h-3.5 text-purple-400" />
           <span>Group</span>
@@ -210,7 +210,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
       {/* The colour panel is a sibling of the selection toolbar, not a child: on phones the toolbar
           scrolls sideways, and a scrolling box clips anything that drops below it. */}
       {selectedCount > 0 && isColorPickerOpen && (
-        <div data-canvas-ui className="canvas-colorpanel absolute top-[10.5rem] lg:top-[7.25rem] left-1/2 -translate-x-1/2 p-2.5 bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl z-50 flex flex-col gap-2 min-w-44 text-xs select-none">
+        <div data-canvas-ui className="canvas-colorpanel absolute top-[10.5rem] lg:top-[7.25rem] left-1/2 -translate-x-1/2 p-2.5 bg-leaf border border-rule-2 rounded-xl shadow-2xl z-50 flex flex-col gap-2 min-w-44 text-xs select-none">
           <span className="text-[10px] font-semibold uppercase text-zinc-400 font-mono">
             Preset Colors
           </span>
@@ -231,7 +231,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
               );
             })}
           </div>
-          <div className="border-t border-[#30363d] my-1" />
+          <div className="border-t border-rule-2 my-1" />
           <div className="flex items-center gap-2">
             <input
               type="color"
@@ -264,8 +264,8 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
 
       {/* 3. Floating Selection Toolbar (when nodes are selected) */}
       {selectedCount > 0 && (
-        <div data-canvas-ui className="canvas-selbar absolute top-[7.5rem] lg:top-[4.25rem] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 bg-[#161b22] border border-sky-500/40 backdrop-blur-md rounded-xl shadow-2xl text-xs select-none animate-in fade-in zoom-in-95 duration-150">
-          <span className="px-2 py-1 text-zinc-400 font-mono text-[11px] font-medium border-r border-[#30363d] whitespace-nowrap">
+        <div data-canvas-ui className="canvas-selbar absolute top-[7.5rem] lg:top-[4.25rem] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 bg-leaf border border-sky-500/40 backdrop-blur-md rounded-xl shadow-2xl text-xs select-none animate-in fade-in zoom-in-95 duration-150">
+          <span className="px-2 py-1 text-zinc-400 font-mono text-[11px] font-medium border-r border-rule-2 whitespace-nowrap">
             {selectedCount} selected
           </span>
 
@@ -274,7 +274,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
             <button
               onClick={() => setIsColorPickerOpen((prev) => !prev)}
               title="Set Color"
-              className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-[#21262d] flex items-center gap-1 cursor-pointer"
+              className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-rule flex items-center gap-1 cursor-pointer"
             >
               <Palette className="w-4 h-4 text-sky-400" />
             </button>
@@ -285,7 +285,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
             <button
               onClick={onZoomToSelection}
               title="Zoom to selection"
-              className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-[#21262d] cursor-pointer"
+              className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-rule cursor-pointer"
             >
               <Crosshair className="w-4 h-4" />
             </button>
@@ -294,7 +294,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
           <button
             onClick={onDuplicateSelected}
             title="Duplicate (Ctrl+D)"
-            className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-[#21262d] cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-rule cursor-pointer"
           >
             <Copy className="w-4 h-4" />
           </button>
@@ -302,7 +302,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
           <button
             onClick={onBringToFront}
             title="Bring to front"
-            className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-[#21262d] cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-rule cursor-pointer"
           >
             <ArrowUpToLine className="w-4 h-4" />
           </button>
@@ -310,12 +310,12 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
           <button
             onClick={onSendToBack}
             title="Send to back"
-            className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-[#21262d] cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-rule cursor-pointer"
           >
             <ArrowDownToLine className="w-4 h-4" />
           </button>
 
-          <div className="w-px h-4 bg-[#30363d] mx-0.5" />
+          <div className="w-px h-4 bg-rule-2 mx-0.5" />
 
           <button
             onClick={onDeleteSelected}

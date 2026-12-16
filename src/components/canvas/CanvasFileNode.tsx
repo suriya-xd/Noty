@@ -64,13 +64,13 @@ export const CanvasFileNode: FC<CanvasFileNodeProps> = ({
 
   return (
     <div
-      className="w-full h-full flex flex-col overflow-hidden bg-[#161b22] select-none"
+      className="w-full h-full flex flex-col overflow-hidden bg-leaf select-none"
       style={{ fontSize: `${dynamicFontSize}px` }}
       onDoubleClick={handleOpenNote}
     >
       {/* Node Header (images only — notes show their name as the card's title) */}
       {isImage && (
-        <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#30363d]/60 bg-[#0d1117]/80 text-zinc-300 shrink-0">
+        <div className="flex items-center justify-between px-3 py-1.5 border-b border-rule-2/60 bg-page/80 text-zinc-300 shrink-0">
           <div className="flex items-center gap-1.5 overflow-hidden min-w-0">
             <ImageIcon className="w-3.5 h-3.5 text-purple-400 shrink-0" />
             <span
@@ -111,7 +111,7 @@ export const CanvasFileNode: FC<CanvasFileNodeProps> = ({
               e.stopPropagation();
               if (onPreviewImage) onPreviewImage(resolvedSrc, fileName);
             }}
-            className="w-full h-full flex items-center justify-center p-2 bg-[#0d1117]/40 rounded relative group cursor-pointer overflow-hidden"
+            className="w-full h-full flex items-center justify-center p-2 bg-page/40 rounded relative group cursor-pointer overflow-hidden"
           >
             {imageError ? (
               <div className="flex flex-col items-center justify-center text-center text-amber-400/90 gap-1.5">
@@ -127,7 +127,7 @@ export const CanvasFileNode: FC<CanvasFileNodeProps> = ({
               />
             )}
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-              <span className="px-2.5 py-1 bg-[#161b22]/90 border border-purple-500/40 rounded-lg shadow-xl backdrop-blur-md flex items-center gap-1.5 text-purple-200 text-xs font-medium">
+              <span className="px-2.5 py-1 bg-leaf/90 border border-purple-500/40 rounded-lg shadow-xl backdrop-blur-md flex items-center gap-1.5 text-purple-200 text-xs font-medium">
                 <Maximize2 className="w-3.5 h-3.5 text-purple-400" />
                 <span>Click to Preview</span>
               </span>

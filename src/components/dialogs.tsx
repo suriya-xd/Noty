@@ -20,7 +20,7 @@ export function useEscapeKey(active: boolean, onEscape: () => void): void {
 }
 
 const overlay = "fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4";
-const panel = "app-dialog w-full max-w-sm rounded-xl bg-[#161b22] border border-[#30363d] shadow-2xl p-5 text-left";
+const panel = "app-dialog w-full max-w-sm rounded-xl bg-leaf border border-rule-2 shadow-2xl p-5 text-left";
 const btn = "h-9 px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer";
 
 interface ConfirmDialogProps {
@@ -52,7 +52,7 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
         <h2 className="text-base font-semibold text-white">{title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-zinc-400">{message}</p>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={`${btn} bg-[#21262d] text-zinc-200 hover:bg-[#30363d]`}>
+          <button type="button" onClick={onClose} className={`${btn} bg-rule text-zinc-200 hover:bg-rule-2`}>
             Cancel
           </button>
           <button
@@ -60,7 +60,7 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
             autoFocus
             onClick={onConfirm}
             className={`${btn} ${
-              tone === "danger" ? "bg-red-600 text-white hover:bg-red-500" : "bg-sky-500 text-[#04121d] hover:bg-sky-400"
+              tone === "danger" ? "bg-red-600 text-white hover:bg-red-500" : "bg-sky-500 text-on-accent hover:bg-sky-400"
             }`}
           >
             {confirmLabel}
@@ -123,17 +123,17 @@ export const PromptDialog: FC<PromptDialogProps> = ({
             placeholder={placeholder}
             onChange={(e) => setValue(e.target.value)}
             onFocus={(e) => e.target.select()}
-            className="w-full h-9 rounded-lg bg-[#0d1117] border border-[#30363d] focus:border-sky-500 px-3 text-sm text-white outline-none select-text"
+            className="w-full h-9 rounded-lg bg-page border border-rule-2 focus:border-sky-500 px-3 text-sm text-white outline-none select-text"
           />
         </label>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={`${btn} bg-[#21262d] text-zinc-200 hover:bg-[#30363d]`}>
+          <button type="button" onClick={onClose} className={`${btn} bg-rule text-zinc-200 hover:bg-rule-2`}>
             Cancel
           </button>
           <button
             type="submit"
             disabled={!trimmed}
-            className={`${btn} bg-sky-500 text-[#04121d] hover:bg-sky-400 disabled:opacity-40 disabled:cursor-not-allowed`}
+            className={`${btn} bg-sky-500 text-on-accent hover:bg-sky-400 disabled:opacity-40 disabled:cursor-not-allowed`}
           >
             {confirmLabel}
           </button>

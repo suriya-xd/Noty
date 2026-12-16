@@ -160,7 +160,7 @@ export const MobileOnboardingView: FC<MobileOnboardingViewProps> = ({ isOpen, on
   );
 
   return (
-    <div className="m-shell fixed inset-0 z-50 bg-[#0d1117] text-[#e6edf3] flex flex-col m-fade-in select-none">
+    <div className="m-shell fixed inset-0 z-50 bg-page text-ink flex flex-col m-screen-in select-none">
       <div className="pt-safe shrink-0">
         <div className="h-14 px-1.5 flex items-center">
           {step !== "welcome" && (
@@ -168,7 +168,7 @@ export const MobileOnboardingView: FC<MobileOnboardingViewProps> = ({ isOpen, on
               type="button"
               aria-label="Back"
               onClick={back}
-              className="w-11 h-11 rounded-full flex items-center justify-center text-[#8b949e] active:bg-[#21262d]"
+              className="w-11 h-11 rounded-full flex items-center justify-center text-soft active:bg-rule"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -184,10 +184,10 @@ export const MobileOnboardingView: FC<MobileOnboardingViewProps> = ({ isOpen, on
                 <div className="w-14 h-14 rounded-2xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center">
                   <FileText className="w-7 h-7 text-sky-400" />
                 </div>
-                <h1 className="font-headline text-[32px] leading-[1.15] font-semibold text-[#f0f6fc] mt-6">
+                <h1 className="font-headline text-[32px] leading-[1.15] font-semibold text-ink-hi mt-6">
                   Notes that stay yours
                 </h1>
-                <p className="text-[16px] leading-relaxed text-[#8b949e] mt-3">
+                <p className="text-[16px] leading-relaxed text-soft mt-3">
                   Noetic keeps plain Markdown files on this device and backs them up privately to your own GitHub account, so they sync across your devices.
                 </p>
               </div>
@@ -197,7 +197,7 @@ export const MobileOnboardingView: FC<MobileOnboardingViewProps> = ({ isOpen, on
                   type="button"
                   onClick={startDeviceFlow}
                   disabled={isStarting}
-                  className="w-full h-[52px] rounded-xl bg-sky-500 text-[#04121d] text-[16px] font-semibold flex items-center justify-center gap-2 active:bg-sky-400 disabled:opacity-60"
+                  className="w-full h-[52px] rounded-xl bg-sky-500 text-on-accent text-[16px] font-semibold flex items-center justify-center gap-2 active:bg-sky-400 disabled:opacity-60"
                 >
                   {isStarting && <RefreshCw className="w-4 h-4 animate-spin" />}
                   <span>{isStarting ? "Contacting GitHub…" : "Sign in with GitHub"}</span>
@@ -205,7 +205,7 @@ export const MobileOnboardingView: FC<MobileOnboardingViewProps> = ({ isOpen, on
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="w-full h-12 text-[15px] font-medium text-[#8b949e] active:text-[#f0f6fc]"
+                  className="w-full h-12 text-[15px] font-medium text-soft active:text-ink-hi"
                 >
                   Not now — keep notes on this device
                 </button>
@@ -215,15 +215,15 @@ export const MobileOnboardingView: FC<MobileOnboardingViewProps> = ({ isOpen, on
 
           {step === "code" && device && (
             <div className="flex-1 flex flex-col pt-2">
-              <h1 className="font-headline text-[26px] font-semibold text-[#f0f6fc]">Enter this code on GitHub</h1>
-              <p className="text-[15px] leading-relaxed text-[#8b949e] mt-2">
+              <h1 className="font-headline text-[26px] font-semibold text-ink-hi">Enter this code on GitHub</h1>
+              <p className="text-[15px] leading-relaxed text-soft mt-2">
                 Copy the code, open GitHub, and paste it there to approve Noetic. This screen continues by itself.
               </p>
 
-              <div className="mt-6 rounded-2xl bg-[#161b22] border border-[#21262d] p-5">
+              <div className="mt-6 rounded-2xl bg-leaf border border-rule p-5">
                 <p
                   className={`font-mono text-[30px] font-semibold tracking-[0.18em] text-center select-all ${
-                    expired ? "text-[#6e7681] line-through" : "text-[#f0f6fc]"
+                    expired ? "text-muted line-through" : "text-ink-hi"
                   }`}
                 >
                   {device.user_code}
@@ -232,7 +232,7 @@ export const MobileOnboardingView: FC<MobileOnboardingViewProps> = ({ isOpen, on
                   type="button"
                   onClick={copyCode}
                   disabled={expired}
-                  className="mt-4 w-full h-12 rounded-xl bg-[#21262d] text-[#f0f6fc] text-[15px] font-medium flex items-center justify-center gap-2 active:bg-[#30363d] disabled:opacity-40"
+                  className="mt-4 w-full h-12 rounded-xl bg-rule text-ink-hi text-[15px] font-medium flex items-center justify-center gap-2 active:bg-rule-2 disabled:opacity-40"
                 >
                   {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                   <span>{copied ? "Copied" : "Copy code"}</span>
@@ -247,7 +247,7 @@ export const MobileOnboardingView: FC<MobileOnboardingViewProps> = ({ isOpen, on
                   e.preventDefault();
                   void openExternal(device.verification_uri);
                 }}
-                className={`mt-3 w-full h-[52px] rounded-xl bg-sky-500 text-[#04121d] text-[16px] font-semibold flex items-center justify-center gap-2 active:bg-sky-400 ${
+                className={`mt-3 w-full h-[52px] rounded-xl bg-sky-500 text-on-accent text-[16px] font-semibold flex items-center justify-center gap-2 active:bg-sky-400 ${
                   expired ? "pointer-events-none opacity-40" : ""
                 }`}
               >
@@ -262,12 +262,12 @@ export const MobileOnboardingView: FC<MobileOnboardingViewProps> = ({ isOpen, on
                     type="button"
                     onClick={startDeviceFlow}
                     disabled={isStarting}
-                    className="w-full h-12 rounded-xl bg-[#161b22] border border-[#30363d] text-[#f0f6fc] text-[15px] font-medium active:bg-[#21262d] disabled:opacity-60"
+                    className="w-full h-12 rounded-xl bg-leaf border border-rule-2 text-ink-hi text-[15px] font-medium active:bg-rule disabled:opacity-60"
                   >
                     {expired && !error ? "Code expired — get a new one" : "Get a new code"}
                   </button>
                 ) : (
-                  <p className="flex items-center justify-center gap-2 text-[14px] text-[#8b949e]" aria-live="polite">
+                  <p className="flex items-center justify-center gap-2 text-[14px] text-soft" aria-live="polite">
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     <span>
                       Waiting for approval · code valid for {Math.floor(secondsLeft / 60)}:

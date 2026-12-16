@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import {
   AlertTriangle,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { VaultEntry } from "../../types/noetic";
 import { useBackLayer } from "../../utils/backNavigation";
+import { place, settle, settleMs, shouldCommit, useSwipe } from "../mobile/gestures";
 import {
   defaultAction,
   fileRoughNote,
@@ -98,14 +99,41 @@ export const RoughNotesScreen: FC<RoughNotesScreenProps> = ({
   }, [request]);
 
   const open = view !== null;
-  const close = useCallback(() => {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const closeNow = useCallback(() => {
     setView(null);
     onClose();
   }, [onClose]);
+  // On a phone the screen is a sheet of paper over the app: it slides back down before it goes.
+  const close = useCallback(() => {
+    if (!isMobile || !frameRef.current) return closeNow();
+    void settle(frameRef.current, { transform: "translateY(100%)" }, 300).then(closeNow);
+  }, [isMobile, closeNow]);
   const back = useCallback(() => {
     if (cameFromInbox) setView({ view: "inbox" });
     else close();
   }, [cameFromInbox, close]);
+
+  // Rises from the bottom edge when it opens.
+  useLayoutEffect(() => {
+    if (!isMobile || !open || !frameRef.current) return;
+    place(frameRef.current, { transform: "translateY(100%)" });
+    frameRef.current.getBoundingClientRect();
+    void settle(frameRef.current, { transform: "translateY(0)" });
+  }, [isMobile, open]);
+
+  // Pull the header down to put the screen away; it follows the finger.
+  useSwipe(frameRef, {
+    axis: "y",
+    enabled: isMobile && open,
+    accept: (e) => e.target instanceof Element && !!e.target.closest("header"),
+    onMove: (d) => place(frameRef.current, { transform: `translateY(${d}px)` }),
+    onEnd: (d, v) => {
+      const h = frameRef.current?.offsetHeight || window.innerHeight;
+      if (shouldCommit(d, h, v)) void settle(frameRef.current, { transform: "translateY(100%)" }, settleMs(h - d, v)).then(closeNow);
+      else void settle(frameRef.current, { transform: "translateY(0)" });
+    },
+  });
 
   useBackLayer(open, close);
   useBackLayer(open && view?.view !== "inbox" && cameFromInbox, () => setView({ view: "inbox" }));
@@ -122,8 +150,8 @@ export const RoughNotesScreen: FC<RoughNotesScreenProps> = ({
   if (!view) return null;
 
   const frame = isMobile
-    ? "fixed inset-0 z-[55] bg-[#0d1117] flex flex-col pt-safe"
-    : "relative w-full max-w-3xl h-[min(86vh,760px)] bg-[#0d1117] border border-[#30363d] rounded-2xl shadow-2xl flex flex-col overflow-hidden";
+    ? "fixed inset-0 z-[55] bg-page flex flex-col pt-safe shadow-[0_-16px_48px_rgba(0,0,0,0.5)]"
+    : "relative w-full max-w-3xl h-[min(86vh,760px)] bg-page border border-rule-2 rounded-2xl shadow-2xl flex flex-col overflow-hidden";
 
   const body =
     view.view === "inbox" ? (
@@ -180,7 +208,7 @@ export const RoughNotesScreen: FC<RoughNotesScreenProps> = ({
 
   if (isMobile) {
     return (
-      <div className={frame} role="dialog" aria-modal="true" aria-label="Rough notes">
+      <div ref={frameRef} className={frame} role="dialog" aria-modal="true" aria-label="Rough notes">
         {body}
       </div>
     );
@@ -203,18 +231,18 @@ const Header: FC<{
   isMobile: boolean;
   children?: React.ReactNode;
 }> = ({ title, subtitle, onBack, backIsClose, isMobile, children }) => (
-  <header className={`shrink-0 flex items-center gap-2 border-b border-[#21262d] ${isMobile ? "h-14 px-2" : "h-14 px-4"}`}>
+  <header className={`shrink-0 flex items-center gap-2 border-b border-rule ${isMobile ? "h-14 px-2" : "h-14 px-4"}`}>
     <button
       type="button"
       onClick={onBack}
       aria-label={backIsClose ? "Close" : "Back"}
-      className="w-10 h-10 rounded-lg flex items-center justify-center text-[#8b949e] hover:text-white hover:bg-[#21262d] active:bg-[#30363d]"
+      className="w-10 h-10 rounded-lg flex items-center justify-center text-soft hover:text-white hover:bg-rule active:bg-rule-2"
     >
       {backIsClose ? <X className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}
     </button>
     <div className="flex-1 min-w-0">
-      <h2 className="font-headline text-[16px] font-semibold text-[#f0f6fc] truncate">{title}</h2>
-      {subtitle && <p className="text-[12px] text-[#8b949e] truncate">{subtitle}</p>}
+      <h2 className="font-headline text-[16px] font-semibold text-ink-hi truncate">{title}</h2>
+      {subtitle && <p className="text-[12px] text-soft truncate">{subtitle}</p>}
     </div>
     {children}
   </header>
@@ -222,8 +250,8 @@ const Header: FC<{
 
 const button =
   "h-9 px-3 rounded-lg text-[13px] font-medium flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer";
-const primary = `${button} bg-sky-500 text-[#04121d] hover:bg-sky-400 active:bg-sky-400`;
-const secondary = `${button} bg-[#21262d] text-[#e6edf3] hover:bg-[#30363d] border border-[#30363d]`;
+const primary = `${button} bg-sky-500 text-on-accent hover:bg-sky-400 active:bg-sky-400`;
+const secondary = `${button} bg-rule text-ink hover:bg-rule-2 border border-rule-2`;
 
 // ---------------------------------------------------------------------------
 // Inbox
@@ -293,25 +321,25 @@ const InboxView: FC<{
       </Header>
       <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-6">
         <section>
-          <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#8b949e] mb-2">
-            To file <span className="text-[#6e7681]">({pending.length})</span>
+          <h3 className="text-[12px] font-semibold uppercase tracking-wide text-soft mb-2">
+            To file <span className="text-muted">({pending.length})</span>
           </h3>
           {pending.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#30363d] p-6 text-center">
-              <Inbox className="w-7 h-7 mx-auto text-[#6e7681]" />
-              <p className="mt-2 text-[14px] text-[#8b949e]">Nothing to file. Jot something down with “Rough note”.</p>
+            <div className="rounded-xl border border-dashed border-rule-2 p-6 text-center">
+              <Inbox className="w-7 h-7 mx-auto text-muted" />
+              <p className="mt-2 text-[14px] text-soft">Nothing to file. Jot something down with “Rough note”.</p>
             </div>
           ) : (
             <ul className="space-y-2">
               {pending.map((note) => (
-                <li key={note.path} className="rounded-xl bg-[#161b22] border border-[#21262d] flex items-center gap-2 pr-2">
+                <li key={note.path} className="rounded-xl bg-leaf border border-rule flex items-center gap-2 pr-2">
                   <button
                     type="button"
                     onClick={() => onEdit(note.path)}
                     className="flex-1 min-w-0 text-left px-4 py-3 cursor-pointer"
                   >
-                    <p className="text-[14px] text-[#e6edf3] truncate">{previewOf(note.body)}</p>
-                    <p className="text-[12px] text-[#6e7681] mt-0.5">{relativeTime(note.created)}</p>
+                    <p className="text-[14px] text-ink truncate">{previewOf(note.body)}</p>
+                    <p className="text-[12px] text-muted mt-0.5">{relativeTime(note.created)}</p>
                   </button>
                   <button type="button" onClick={() => onFile(note.path)} className={secondary}>
                     <CornerDownRight className="w-4 h-4 text-sky-400" />
@@ -325,23 +353,23 @@ const InboxView: FC<{
 
         {filed.length > 0 && (
           <section>
-            <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#8b949e] mb-1">Filed — waiting to sync</h3>
-            <p className="text-[12px] text-[#6e7681] mb-2">Each one is removed once a sync has uploaded the notes it changed. Until then it can be undone.</p>
+            <h3 className="text-[12px] font-semibold uppercase tracking-wide text-soft mb-1">Filed — waiting to sync</h3>
+            <p className="text-[12px] text-muted mb-2">Each one is removed once a sync has uploaded the notes it changed. Until then it can be undone.</p>
             <ul className="space-y-2">
               {filed.map((note) => {
                 const missing = missingTargets(note, existing);
                 const flagged = note.flag === "missing" || missing.length > 0;
                 const target = note.target ?? note.changed[0] ?? "";
                 return (
-                  <li key={note.path} className={`rounded-xl bg-[#161b22] border px-4 py-3 ${flagged ? "border-amber-500/40" : "border-[#21262d]"}`}>
+                  <li key={note.path} className={`rounded-xl bg-leaf border px-4 py-3 ${flagged ? "border-amber-500/40" : "border-rule"}`}>
                     <div className="flex items-center gap-2">
                       <div className="flex-1 min-w-0">
-                        <p className="text-[14px] text-[#c9d1d9] truncate">{previewOf(note.body)}</p>
+                        <p className="text-[14px] text-ink-2 truncate">{previewOf(note.body)}</p>
                         <button
                           type="button"
                           disabled={missing.includes(target)}
                           onClick={() => onOpenNote(target)}
-                          className="mt-0.5 text-[12px] text-sky-400 hover:underline disabled:text-[#6e7681] disabled:no-underline truncate max-w-full text-left cursor-pointer"
+                          className="mt-0.5 text-[12px] text-sky-400 hover:underline disabled:text-muted disabled:no-underline truncate max-w-full text-left cursor-pointer"
                         >
                           {note.action === "append" ? "Appended to" : note.action === "link" ? "Linked under" : "Filed as"} {noteNameOf(target)}
                         </button>
@@ -484,7 +512,7 @@ const CaptureView: FC<{
         spellCheck
         autoCapitalize="sentences"
         aria-label="Rough note"
-        className="flex-1 w-full resize-none bg-transparent outline-none px-5 py-4 text-[16px] leading-relaxed text-[#e6edf3] placeholder:text-[#484f58] select-text"
+        className="flex-1 w-full resize-none bg-transparent outline-none px-5 py-4 text-[16px] leading-relaxed text-ink placeholder:text-faint select-text"
       />
       {isMobile && <div className="pb-safe shrink-0" />}
     </>
@@ -554,7 +582,7 @@ const FilingView: FC<{
     return (
       <>
         <Header title="File rough note" onBack={onBack} isMobile={isMobile} />
-        <p className="p-6 text-[14px] text-[#8b949e]">This rough note isn't in the inbox any more.</p>
+        <p className="p-6 text-[14px] text-soft">This rough note isn't in the inbox any more.</p>
       </>
     );
   }
@@ -591,31 +619,31 @@ const FilingView: FC<{
       <Header title="File rough note" subtitle="Choose where it goes" onBack={onBack} isMobile={isMobile} />
       <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-5">
         <section>
-          <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#8b949e] mb-2">Content</h3>
-          <pre className="rounded-xl bg-[#161b22] border border-[#21262d] px-4 py-3 text-[13px] leading-relaxed text-[#c9d1d9] whitespace-pre-wrap font-sans max-h-40 overflow-y-auto select-text">
+          <h3 className="text-[12px] font-semibold uppercase tracking-wide text-soft mb-2">Content</h3>
+          <pre className="rounded-xl bg-leaf border border-rule px-4 py-3 text-[13px] leading-relaxed text-ink-2 whitespace-pre-wrap font-sans max-h-40 overflow-y-auto select-text">
             {formatted || " "}
           </pre>
         </section>
 
         <label className="block">
-          <span className="text-[12px] font-semibold uppercase tracking-wide text-[#8b949e]">Title</span>
+          <span className="text-[12px] font-semibold uppercase tracking-wide text-soft">Title</span>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="mt-2 w-full h-10 rounded-lg bg-[#0d1117] border border-[#30363d] focus:border-sky-500 outline-none px-3 text-[14px] text-[#f0f6fc] select-text"
+            className="mt-2 w-full h-10 rounded-lg bg-page border border-rule-2 focus:border-sky-500 outline-none px-3 text-[14px] text-ink-hi select-text"
           />
-          <span className="text-[11px] text-[#6e7681]">Used for a new note; a name already taken gets a number.</span>
+          <span className="text-[11px] text-muted">Used for a new note; a name already taken gets a number.</span>
         </label>
 
         {suggest && (
           <section>
             <div className="flex items-center justify-between gap-2 mb-2">
-              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#8b949e] flex items-center gap-1.5">
+              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-soft flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-sky-400" />
                 Suggested notes
               </h3>
-              <div role="radiogroup" aria-label="How to file it" className="flex rounded-lg bg-[#161b22] border border-[#30363d] p-0.5 text-[12px]">
+              <div role="radiogroup" aria-label="How to file it" className="flex rounded-lg bg-leaf border border-rule-2 p-0.5 text-[12px]">
                 {(["append", "link"] as const).map((m) => (
                   <button
                     key={m}
@@ -624,7 +652,7 @@ const FilingView: FC<{
                     aria-checked={mode === m}
                     onClick={() => setMode(m)}
                     title={m === automatic ? "Chosen for this rough note by its size" : undefined}
-                    className={`px-2.5 h-7 rounded-md cursor-pointer ${mode === m ? "bg-sky-500/20 text-sky-300" : "text-[#8b949e] hover:text-white"}`}
+                    className={`px-2.5 h-7 rounded-md cursor-pointer ${mode === m ? "bg-sky-500/20 text-sky-300" : "text-soft hover:text-white"}`}
                   >
                     {m === "append" ? "Append" : "Link"}
                     {m === automatic ? " (auto)" : ""}
@@ -635,7 +663,7 @@ const FilingView: FC<{
             {suggestError ? (
               <p className="text-[13px] text-amber-300">Suggestions aren't available: {suggestError}</p>
             ) : suggestions === null ? (
-              <p className="text-[13px] text-[#8b949e] flex items-center gap-2">
+              <p className="text-[13px] text-soft flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 {progress && progress.total > 0
                   ? `Reading your notes for suggestions: ${progress.done} of ${progress.total}…`
@@ -644,7 +672,7 @@ const FilingView: FC<{
             ) : (
               <>
                 {list.length === 0 ? (
-                  <p className="text-[13px] text-[#8b949e]">No notes to suggest yet.</p>
+                  <p className="text-[13px] text-soft">No notes to suggest yet.</p>
                 ) : (
                   <ul className="space-y-2">
                     {list.map((s) => (
@@ -661,9 +689,9 @@ const FilingView: FC<{
 
         <section>
           <div className="flex items-center justify-between gap-2 mb-2">
-            <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#8b949e]">{suggest ? "Or choose a note" : "Add to a note"}</h3>
+            <h3 className="text-[12px] font-semibold uppercase tracking-wide text-soft">{suggest ? "Or choose a note" : "Add to a note"}</h3>
             {!suggest && (
-              <div role="radiogroup" aria-label="How to file it" className="flex rounded-lg bg-[#161b22] border border-[#30363d] p-0.5 text-[12px]">
+              <div role="radiogroup" aria-label="How to file it" className="flex rounded-lg bg-leaf border border-rule-2 p-0.5 text-[12px]">
                 {(["append", "link"] as const).map((m) => (
                   <button
                     key={m}
@@ -671,7 +699,7 @@ const FilingView: FC<{
                     role="radio"
                     aria-checked={mode === m}
                     onClick={() => setMode(m)}
-                    className={`px-2.5 h-7 rounded-md cursor-pointer ${mode === m ? "bg-sky-500/20 text-sky-300" : "text-[#8b949e] hover:text-white"}`}
+                    className={`px-2.5 h-7 rounded-md cursor-pointer ${mode === m ? "bg-sky-500/20 text-sky-300" : "text-soft hover:text-white"}`}
                   >
                     {m === "append" ? "Append" : "Link"}
                     {m === automatic ? " (auto)" : ""}
@@ -686,7 +714,7 @@ const FilingView: FC<{
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notes by name…"
             aria-label="Search notes by name"
-            className="w-full h-10 rounded-lg bg-[#0d1117] border border-[#30363d] focus:border-sky-500 outline-none px-3 text-[14px] text-[#f0f6fc] select-text"
+            className="w-full h-10 rounded-lg bg-page border border-rule-2 focus:border-sky-500 outline-none px-3 text-[14px] text-ink-hi select-text"
           />
           {picked.length > 0 && (
             <ul className="space-y-2 mt-2">
@@ -699,20 +727,20 @@ const FilingView: FC<{
           )}
         </section>
 
-        <section className={`rounded-xl border p-4 ${allWeak ? "border-sky-500/60 bg-sky-500/5" : "border-[#21262d] bg-[#161b22]"}`}>
-          <h3 className="text-[14px] font-semibold text-[#f0f6fc] flex items-center gap-2">
+        <section className={`rounded-xl border p-4 ${allWeak ? "border-sky-500/60 bg-sky-500/5" : "border-rule bg-leaf"}`}>
+          <h3 className="text-[14px] font-semibold text-ink-hi flex items-center gap-2">
             <FilePlus2 className="w-4 h-4 text-sky-400" />
             New standalone note
           </h3>
-          <p className="text-[12px] text-[#8b949e] mt-1">A note of its own, not under any other note.</p>
+          <p className="text-[12px] text-soft mt-1">A note of its own, not under any other note.</p>
           <div className={`mt-3 flex gap-2 ${isMobile ? "flex-col" : "items-center"}`}>
-            <label className="flex-1 flex items-center gap-2 h-10 rounded-lg bg-[#0d1117] border border-[#30363d] px-3">
+            <label className="flex-1 flex items-center gap-2 h-10 rounded-lg bg-page border border-rule-2 px-3">
               <Folder className="w-4 h-4 text-amber-400 shrink-0" />
               <select
                 value={folder}
                 onChange={(e) => setFolder(e.target.value)}
                 aria-label="Folder"
-                className="flex-1 min-w-0 bg-transparent outline-none text-[14px] text-[#e6edf3] cursor-pointer"
+                className="flex-1 min-w-0 bg-transparent outline-none text-[14px] text-ink cursor-pointer"
               >
                 <option value="">Top of the notes folder</option>
                 {folders.map((f) => (
@@ -745,12 +773,12 @@ const SuggestionRow: FC<{ s: Suggestion; mode: "append" | "link"; busy: boolean;
   titleOk,
   onPick,
 }) => (
-  <li className="rounded-xl bg-[#161b22] border border-[#21262d] px-4 py-3 flex items-center gap-3">
+  <li className="rounded-xl bg-leaf border border-rule px-4 py-3 flex items-center gap-3">
     <div className="flex-1 min-w-0">
-      <p className="text-[14px] text-[#e6edf3] truncate">{noteNameOf(s.path)}</p>
-      <p className="text-[12px] text-[#6e7681] truncate">
+      <p className="text-[14px] text-ink truncate">{noteNameOf(s.path)}</p>
+      <p className="text-[12px] text-muted truncate">
         {s.trail.join(" › ")}
-        {s.weak && <span className="ml-2 px-1.5 py-px rounded bg-[#21262d] text-[#8b949e]">weak match</span>}
+        {s.weak && <span className="ml-2 px-1.5 py-px rounded bg-rule text-soft">weak match</span>}
       </p>
     </div>
     <button type="button" disabled={busy || (mode === "link" && !titleOk)} onClick={onPick} className={secondary}>

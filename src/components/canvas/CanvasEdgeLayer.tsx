@@ -171,7 +171,7 @@ export const CanvasEdgeLayer: FC<CanvasEdgeLayerProps> = ({
               >
                 <div data-canvas-ui className="flex items-center justify-center gap-1.5 w-full h-full">
                   {editingLabelEdgeId === edge.id ? (
-                    <div className="pointer-events-auto flex items-center gap-1 bg-[#161b22] border border-sky-400 rounded-full px-2 py-0.5 shadow-lg">
+                    <div className="pointer-events-auto flex items-center gap-1 bg-leaf border border-sky-400 rounded-full px-2 py-0.5 shadow-lg">
                       <input
                         type="text"
                         autoFocus
@@ -208,7 +208,7 @@ export const CanvasEdgeLayer: FC<CanvasEdgeLayerProps> = ({
                         className={`pointer-events-auto px-2.5 py-0.5 rounded-full text-[11px] font-medium border shadow-md cursor-pointer backdrop-blur-sm transition-all ${
                           isSelected
                             ? "bg-sky-950/90 text-sky-300 border-sky-500/60 shadow-[0_0_10px_rgba(56,189,248,0.4)]"
-                            : "bg-[#161b22]/90 text-zinc-300 border-[#30363d] hover:border-zinc-500 hover:text-white"
+                            : "bg-leaf/90 text-zinc-300 border-rule-2 hover:border-zinc-500 hover:text-white"
                         }`}
                       >
                         <span className="block truncate max-w-[110px]">
@@ -227,7 +227,7 @@ export const CanvasEdgeLayer: FC<CanvasEdgeLayerProps> = ({
                       }}
                       title="Remove connection"
                       aria-label="Remove connection"
-                      className="pointer-events-auto w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-[#161b22] border border-red-500/60 text-red-400 shadow-lg shadow-black/40 hover:bg-red-500 hover:text-white active:bg-red-500 active:text-white transition-colors cursor-pointer"
+                      className="pointer-events-auto w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-leaf border border-red-500/60 text-red-400 shadow-lg shadow-black/40 hover:bg-red-500 hover:text-white active:bg-red-500 active:text-white transition-colors cursor-pointer"
                     >
                       <X className="w-4 h-4" strokeWidth={2.5} />
                     </button>

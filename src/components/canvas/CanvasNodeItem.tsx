@@ -114,17 +114,17 @@ export const CanvasNodeItem: FC<CanvasNodeItemProps> = ({
       className={`absolute select-none transition-shadow rounded-xl ${
         isGroup
           ? `border-2 border-dashed ${
-              node.color ? "" : "border-[#30363d]/80 bg-[#161b22]/30"
+              node.color ? "" : "border-rule-2/80 bg-leaf/30"
             } backdrop-blur-[1px]`
-          : `border shadow-xl ${node.color ? "" : "bg-[#161b22]"}`
+          : `border shadow-xl ${node.color ? "" : "bg-leaf"}`
       } ${
         isSelected
-          ? "ring-2 ring-sky-400 ring-offset-2 ring-offset-[#0d1117] shadow-[0_0_20px_rgba(56,189,248,0.3)] !border-sky-400"
+          ? "ring-2 ring-sky-400 ring-offset-2 ring-offset-page shadow-[0_0_20px_rgba(56,189,248,0.3)] !border-sky-400"
           : isHovered
           ? "shadow-[0_0_15px_rgba(0,0,0,0.5)] border-zinc-500/80"
           : node.color
           ? ""
-          : "border-[#30363d]"
+          : "border-rule-2"
       }`}
     >
       {/* Node Inner Body */}
@@ -172,7 +172,7 @@ export const CanvasNodeItem: FC<CanvasNodeItemProps> = ({
         >
           <div
             style={{ width: portSize, height: portSize }}
-            className="canvas-handle relative shrink-0 rounded-full bg-sky-400 border-2 border-[#0d1117] shadow-md group-hover/port:scale-135 group-hover/port:bg-sky-300 transition-all pointer-events-auto"
+            className="canvas-handle relative shrink-0 rounded-full bg-sky-400 border-2 border-page shadow-md group-hover/port:scale-135 group-hover/port:bg-sky-300 transition-all pointer-events-auto"
           />
         </div>
       )}
@@ -183,36 +183,36 @@ export const CanvasNodeItem: FC<CanvasNodeItemProps> = ({
           {/* Corners */}
           <div
             onMouseDown={(e) => onStartResize(e, node.id, "nw")}
-            className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-white border border-[#0d1117] rounded-sm cursor-nwse-resize z-40 canvas-handle hover:scale-125"
+            className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-white border border-page rounded-sm cursor-nwse-resize z-40 canvas-handle hover:scale-125"
           />
           <div
             onMouseDown={(e) => onStartResize(e, node.id, "ne")}
-            className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-white border border-[#0d1117] rounded-sm cursor-nesw-resize z-40 canvas-handle hover:scale-125"
+            className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-white border border-page rounded-sm cursor-nesw-resize z-40 canvas-handle hover:scale-125"
           />
           <div
             onMouseDown={(e) => onStartResize(e, node.id, "se")}
-            className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-white border border-[#0d1117] rounded-sm cursor-nwse-resize z-40 canvas-handle hover:scale-125"
+            className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-white border border-page rounded-sm cursor-nwse-resize z-40 canvas-handle hover:scale-125"
           />
           <div
             onMouseDown={(e) => onStartResize(e, node.id, "sw")}
-            className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-white border border-[#0d1117] rounded-sm cursor-nesw-resize z-40 canvas-handle hover:scale-125"
+            className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-white border border-page rounded-sm cursor-nesw-resize z-40 canvas-handle hover:scale-125"
           />
           {/* Edges */}
           <div
             onMouseDown={(e) => onStartResize(e, node.id, "n")}
-            className="absolute -top-1 left-1/2 -translate-x-1/2 w-4 h-2 bg-white/70 border border-[#0d1117] rounded-xs cursor-ns-resize z-40 canvas-handle hover:scale-125"
+            className="absolute -top-1 left-1/2 -translate-x-1/2 w-4 h-2 bg-white/70 border border-page rounded-xs cursor-ns-resize z-40 canvas-handle hover:scale-125"
           />
           <div
             onMouseDown={(e) => onStartResize(e, node.id, "s")}
-            className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-2 bg-white/70 border border-[#0d1117] rounded-xs cursor-ns-resize z-40 canvas-handle hover:scale-125"
+            className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-2 bg-white/70 border border-page rounded-xs cursor-ns-resize z-40 canvas-handle hover:scale-125"
           />
           <div
             onMouseDown={(e) => onStartResize(e, node.id, "w")}
-            className="absolute top-1/2 -left-1 -translate-y-1/2 w-2 h-4 bg-white/70 border border-[#0d1117] rounded-xs cursor-ew-resize z-40 canvas-handle hover:scale-125"
+            className="absolute top-1/2 -left-1 -translate-y-1/2 w-2 h-4 bg-white/70 border border-page rounded-xs cursor-ew-resize z-40 canvas-handle hover:scale-125"
           />
           <div
             onMouseDown={(e) => onStartResize(e, node.id, "e")}
-            className="absolute top-1/2 -right-1 -translate-y-1/2 w-2 h-4 bg-white/70 border border-[#0d1117] rounded-xs cursor-ew-resize z-40 canvas-handle hover:scale-125"
+            className="absolute top-1/2 -right-1 -translate-y-1/2 w-2 h-4 bg-white/70 border border-page rounded-xs cursor-ew-resize z-40 canvas-handle hover:scale-125"
           />
         </>
       )}

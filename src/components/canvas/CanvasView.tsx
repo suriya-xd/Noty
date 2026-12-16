@@ -1354,7 +1354,7 @@ export const CanvasView: FC<CanvasViewProps> = ({
       onContextMenu={handleContextMenu}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className={`relative w-full h-full overflow-hidden bg-[#0d1117] select-none touch-none ${
+      className={`relative w-full h-full overflow-hidden bg-page select-none touch-none ${
         isSpacePressed || isPanning || isDraggingNodes ? "cursor-grab active:cursor-grabbing" : "cursor-default"
       }`}
     >
@@ -1372,18 +1372,18 @@ export const CanvasView: FC<CanvasViewProps> = ({
       />
 
       {/* Top-Left Header Breadcrumbs */}
-      <div data-canvas-ui className="canvas-titlebar absolute top-4 left-5 z-40 max-w-[calc(100%-2.5rem)] lg:max-w-[calc(100%-22rem)] flex items-center gap-2 p-1.5 bg-[#161b22]/90 border border-[#30363d] backdrop-blur-md rounded-xl shadow-xl text-xs select-none">
+      <div data-canvas-ui className="canvas-titlebar absolute top-4 left-5 z-40 max-w-[calc(100%-2.5rem)] lg:max-w-[calc(100%-22rem)] flex items-center gap-2 p-1.5 bg-leaf/90 border border-rule-2 backdrop-blur-md rounded-xl shadow-xl text-xs select-none">
         {onClose && (
           <button
             onClick={onClose}
             title="Return to Dashboard"
-            className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-[#21262d] text-zinc-400 hover:text-white transition-colors cursor-pointer font-medium"
+            className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-rule text-zinc-400 hover:text-white transition-colors cursor-pointer font-medium"
           >
             <LayoutDashboard className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Dashboard</span>
           </button>
         )}
-        <div className="w-px h-4 bg-[#30363d]" />
+        <div className="w-px h-4 bg-rule-2" />
         <div className="flex items-center gap-1.5 px-2 text-zinc-200 font-medium">
           <LayoutGrid className="w-3.5 h-3.5 text-purple-400" />
           <span className="truncate max-w-48 font-mono text-[11px]">{filePath.split("/").pop()}</span>

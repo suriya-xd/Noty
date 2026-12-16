@@ -467,7 +467,7 @@ const blockDragTheme = EditorView.baseTheme({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: "5px",
-    color: "#6e7681",
+    color: "var(--color-muted)",
     cursor: "grab",
     opacity: "0",
     pointerEvents: "none",
@@ -480,8 +480,8 @@ const blockDragTheme = EditorView.baseTheme({
     pointerEvents: "auto",
   },
   ".cm-block-handle:hover": {
-    color: "#e6edf3",
-    backgroundColor: "#21262d",
+    color: "var(--color-ink)",
+    backgroundColor: "var(--color-rule)",
   },
   "&.cm-block-dragging, &.cm-block-dragging *": {
     cursor: "grabbing !important",
@@ -504,7 +504,7 @@ const blockDragTheme = EditorView.baseTheme({
     opacity: "1",
   },
   "@media (pointer: coarse)": {
-    ".cm-block-handle": { height: "32px", color: "#8b949e" },
+    ".cm-block-handle": { height: "32px", color: "var(--color-soft)" },
   },
 });
 

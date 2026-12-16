@@ -89,7 +89,7 @@ export const LinkPopover: FC<LinkPopoverProps> = ({ view, state, onChange }) => 
         role="dialog"
         aria-label={state.mode === "edit" ? (state.request.editing ? "Edit link" : "Add link") : "Link"}
         style={{ top: style.top, left: style.left, visibility: style.visibility }}
-        className="fixed z-[66] w-[min(340px,calc(100vw-24px))] rounded-xl border border-[#30363d] bg-[#161b22] shadow-2xl shadow-black/50 text-zinc-100 m-toast-in"
+        className="fixed z-[66] w-[min(340px,calc(100vw-24px))] rounded-xl border border-rule-2 bg-leaf shadow-2xl shadow-black/50 text-zinc-100 m-pop-in"
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             e.preventDefault();
@@ -151,12 +151,12 @@ const LinkForm: FC<{
 
   const segment = (active: boolean) =>
     `flex-1 h-8 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-      active ? "bg-[#30363d] text-white shadow-sm" : "text-zinc-400 hover:text-zinc-200"
+      active ? "bg-rule-2 text-white shadow-sm" : "text-zinc-400 hover:text-zinc-200"
     }`;
 
   return (
     <form onSubmit={submit} className="p-3 space-y-2.5">
-      <label className="flex items-center gap-2 h-10 px-3 rounded-lg bg-[#0d1117] border border-[#30363d] focus-within:border-sky-500/70">
+      <label className="flex items-center gap-2 h-10 px-3 rounded-lg bg-page border border-rule-2 focus-within:border-sky-500/70">
         <Link2 className="w-4 h-4 text-zinc-500 shrink-0" />
         <input
           autoFocus
@@ -173,7 +173,7 @@ const LinkForm: FC<{
         />
       </label>
 
-      <div role="radiogroup" aria-label="Show in the note" className="flex p-0.5 rounded-lg bg-[#0d1117] border border-[#30363d]">
+      <div role="radiogroup" aria-label="Show in the note" className="flex p-0.5 rounded-lg bg-page border border-rule-2">
         <button type="button" role="radio" aria-checked={!showText} onClick={() => choose(false)} className={segment(!showText)}>
           Show link
         </button>
@@ -191,7 +191,7 @@ const LinkForm: FC<{
           aria-label="Text to show"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="w-full h-10 px-3 rounded-lg bg-[#0d1117] border border-[#30363d] focus:border-sky-500/70 text-sm text-white placeholder:text-zinc-500 outline-none"
+          className="w-full h-10 px-3 rounded-lg bg-page border border-rule-2 focus:border-sky-500/70 text-sm text-white placeholder:text-zinc-500 outline-none"
         />
       )}
 
@@ -199,7 +199,7 @@ const LinkForm: FC<{
         <button
           type="button"
           onClick={onCancel}
-          className="h-8 px-3 rounded-lg text-xs font-medium text-zinc-300 hover:bg-[#21262d] cursor-pointer"
+          className="h-8 px-3 rounded-lg text-xs font-medium text-zinc-300 hover:bg-rule cursor-pointer"
         >
           Cancel
         </button>
@@ -222,10 +222,10 @@ const LinkActions: FC<{
   onRemove: () => void;
 }> = ({ link, onOpen, onEdit, onRemove }) => {
   const btn =
-    "h-9 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:bg-[#21262d] active:bg-[#21262d] cursor-pointer";
+    "h-9 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:bg-rule active:bg-rule cursor-pointer";
   return (
     <div className="p-1.5 flex items-center gap-1">
-      <button type="button" onClick={onOpen} className="flex-1 min-w-0 h-9 px-2.5 rounded-lg flex items-center gap-2 text-left hover:bg-[#21262d] active:bg-[#21262d] cursor-pointer">
+      <button type="button" onClick={onOpen} className="flex-1 min-w-0 h-9 px-2.5 rounded-lg flex items-center gap-2 text-left hover:bg-rule active:bg-rule cursor-pointer">
         <ExternalLink className="w-4 h-4 text-sky-400 shrink-0" />
         <span className="truncate text-xs text-sky-300">{link.url.replace(/^(https?:\/\/|mailto:)/i, "")}</span>
       </button>

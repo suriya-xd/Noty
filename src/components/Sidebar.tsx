@@ -557,7 +557,7 @@ export const Sidebar: FC<SidebarProps> = ({
     return (
       <form
         onSubmit={handleCreateSubmit}
-        className="my-1 p-1.5 bg-[#161b22] border border-sky-500/40 rounded-md shadow-sm"
+        className="my-1 p-1.5 bg-leaf border border-sky-500/40 rounded-md shadow-sm"
       >
         <div className="flex items-center gap-1.5">
           {isFolder ? (
@@ -585,7 +585,7 @@ export const Sidebar: FC<SidebarProps> = ({
                 setCreatingValue("");
               }
             }}
-            className="w-full text-xs bg-[#0d1117] border border-[#30363d] rounded px-2 py-1 text-white outline-none focus:border-sky-500"
+            className="w-full text-xs bg-page border border-rule-2 rounded px-2 py-1 text-white outline-none focus:border-sky-500"
           />
           <button
             type="submit"
@@ -601,7 +601,7 @@ export const Sidebar: FC<SidebarProps> = ({
               setCreating(null);
               setCreatingValue("");
             }}
-            className="p-1 hover:bg-[#21262d] text-zinc-400 hover:text-white rounded text-xs transition-colors shrink-0"
+            className="p-1 hover:bg-rule text-zinc-400 hover:text-white rounded text-xs transition-colors shrink-0"
           >
             <X className="w-3 h-3" />
           </button>
@@ -635,7 +635,7 @@ export const Sidebar: FC<SidebarProps> = ({
           {/* Drop indicator line ABOVE */}
           {showDropBefore && (
             <div className="absolute -top-1 left-0 right-0 h-0.5 bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)] z-30 pointer-events-none rounded-full flex items-center">
-              <div className="w-2 h-2 -ml-1 rounded-full bg-sky-400 border border-[#0d1117]" />
+              <div className="w-2 h-2 -ml-1 rounded-full bg-sky-400 border border-page" />
             </div>
           )}
 
@@ -665,7 +665,7 @@ export const Sidebar: FC<SidebarProps> = ({
                 ? "bg-sky-500/25 ring-2 ring-sky-400 text-white shadow-md"
                 : isBeingDragged
                 ? "opacity-40 border border-dashed border-amber-400"
-                : "hover:bg-[#161b22] text-zinc-300"
+                : "hover:bg-leaf text-zinc-300"
             }`}
           >
             <div className="flex items-center gap-1.5 overflow-hidden flex-1 mr-1">
@@ -708,7 +708,7 @@ export const Sidebar: FC<SidebarProps> = ({
                     if (e.key === "Enter") handleRenameSubmit(node.path, true);
                     if (e.key === "Escape") setRenamingPath(null);
                   }}
-                  className="w-full bg-[#0d1117] border border-sky-500 text-white rounded px-1.5 py-0.5 text-xs outline-none"
+                  className="w-full bg-page border border-sky-500 text-white rounded px-1.5 py-0.5 text-xs outline-none"
                 />
               ) : (
                 <span className="truncate font-medium text-zinc-200">{node.name}</span>
@@ -718,7 +718,7 @@ export const Sidebar: FC<SidebarProps> = ({
             {/* Folder Actions & Item Count */}
             <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
               {pinned.has(node.path) && <span className="group-hover:hidden">{pinButton(node.path, true, `folder ${node.name}`)}</span>}
-              <span className="group-hover:hidden font-mono text-[10px] text-zinc-500 bg-[#21262d] px-1.5 py-0.2 rounded">
+              <span className="group-hover:hidden font-mono text-[10px] text-zinc-500 bg-rule px-1.5 py-0.2 rounded">
                 {noteCount}
               </span>
 
@@ -762,7 +762,7 @@ export const Sidebar: FC<SidebarProps> = ({
 
           {/* Expanded Children & Nested Forms */}
           {!isCollapsed && (
-            <div className="pl-3 border-l border-[#21262d] ml-3.5 my-0.5 space-y-0.5">
+            <div className="pl-3 border-l border-rule ml-3.5 my-0.5 space-y-0.5">
               {/* Inline create form inside this folder */}
               {renderInlineCreateForm(node.path)}
 
@@ -788,7 +788,7 @@ export const Sidebar: FC<SidebarProps> = ({
           {/* Drop indicator line BELOW */}
           {showDropAfter && (
             <div className="absolute -bottom-1 left-0 right-0 h-0.5 bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)] z-30 pointer-events-none rounded-full flex items-center">
-              <div className="w-2 h-2 -ml-1 rounded-full bg-sky-400 border border-[#0d1117]" />
+              <div className="w-2 h-2 -ml-1 rounded-full bg-sky-400 border border-page" />
             </div>
           )}
         </div>
@@ -813,7 +813,7 @@ export const Sidebar: FC<SidebarProps> = ({
         {/* Drop indicator line ABOVE */}
         {showDropBefore && (
           <div className="absolute -top-1 left-0 right-0 h-0.5 bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)] z-30 pointer-events-none rounded-full flex items-center">
-            <div className="w-2 h-2 -ml-1 rounded-full bg-sky-400 border border-[#0d1117]" />
+            <div className="w-2 h-2 -ml-1 rounded-full bg-sky-400 border border-page" />
           </div>
         )}
 
@@ -842,7 +842,7 @@ export const Sidebar: FC<SidebarProps> = ({
               ? "opacity-40 border border-dashed border-sky-400"
               : isActive
               ? "bg-[#1c2026] text-white border-l-2 border-sky-400 pl-2 shadow-sm font-medium"
-              : "text-zinc-400 hover:bg-[#161b22] hover:text-zinc-200"
+              : "text-zinc-400 hover:bg-leaf hover:text-zinc-200"
           }`}
         >
           <div className="flex items-center gap-1.5 overflow-hidden flex-1 mr-2">
@@ -892,7 +892,7 @@ export const Sidebar: FC<SidebarProps> = ({
                   if (e.key === "Enter") handleRenameSubmit(node.path, false);
                   if (e.key === "Escape") setRenamingPath(null);
                 }}
-                className="w-full bg-[#0d1117] border border-sky-500 text-white rounded px-1.5 py-0.5 text-xs outline-none"
+                className="w-full bg-page border border-sky-500 text-white rounded px-1.5 py-0.5 text-xs outline-none"
               />
             ) : (
               <span className="truncate">{node.name}</span>
@@ -938,7 +938,7 @@ export const Sidebar: FC<SidebarProps> = ({
 
         {/* Notes this one links to */}
         {linkedChildren.length > 0 && !notesCollapsed && (
-          <div className="pl-3 border-l border-[#21262d] border-dashed ml-3.5 my-0.5 space-y-0.5">
+          <div className="pl-3 border-l border-rule border-dashed ml-3.5 my-0.5 space-y-0.5">
             {linkedChildren.map((child) => renderTreeNode(fileNode(child), depth + 1, [], childBranch))}
           </div>
         )}
@@ -946,7 +946,7 @@ export const Sidebar: FC<SidebarProps> = ({
         {/* Drop indicator line BELOW */}
         {showDropAfter && (
           <div className="absolute -bottom-1 left-0 right-0 h-0.5 bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)] z-30 pointer-events-none rounded-full flex items-center">
-            <div className="w-2 h-2 -ml-1 rounded-full bg-sky-400 border border-[#0d1117]" />
+            <div className="w-2 h-2 -ml-1 rounded-full bg-sky-400 border border-page" />
           </div>
         )}
       </div>
@@ -954,15 +954,15 @@ export const Sidebar: FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="w-64 border-r border-[#30363d] bg-[#0d1117] flex flex-col h-full select-none">
+    <aside className="w-64 border-r border-rule-2 bg-page flex flex-col h-full select-none">
       {/* Notes header */}
-      <div className="px-3 py-2.5 border-b border-[#21262d] flex items-center justify-between relative">
+      <div className="px-3 py-2.5 border-b border-rule flex items-center justify-between relative">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 font-mono truncate">
             Notes
           </span>
           <span
-            className="bg-[#21262d] text-zinc-400 font-mono text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0"
+            className="bg-rule text-zinc-400 font-mono text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0"
             title="Notes and canvases in this workspace"
           >
             {noteEntries.filter((f) => !f.is_directory).length}
@@ -979,7 +979,7 @@ export const Sidebar: FC<SidebarProps> = ({
             className={`p-1.5 rounded-md transition-all cursor-pointer active:scale-95 ${
               isSortMenuOpen || sortMode === "custom"
                 ? "text-sky-400 bg-sky-500/10 border border-sky-500/30"
-                : "text-zinc-400 hover:text-zinc-200 hover:bg-[#21262d] border border-transparent"
+                : "text-zinc-400 hover:text-zinc-200 hover:bg-rule border border-transparent"
             }`}
           >
             <ArrowUpDown className="w-4 h-4" />
@@ -991,7 +991,7 @@ export const Sidebar: FC<SidebarProps> = ({
             onClick={() => handleStartCreate("folder", "")}
             title="New Folder"
             aria-label="New Folder"
-            className="p-1.5 rounded-md text-zinc-400 hover:text-amber-400 hover:bg-[#21262d] border border-transparent hover:border-[#30363d] transition-all cursor-pointer active:scale-95"
+            className="p-1.5 rounded-md text-zinc-400 hover:text-amber-400 hover:bg-rule border border-transparent hover:border-rule-2 transition-all cursor-pointer active:scale-95"
           >
             <FolderPlus className="w-4 h-4" />
           </button>
@@ -1002,7 +1002,7 @@ export const Sidebar: FC<SidebarProps> = ({
             onClick={() => handleStartCreate("canvas", "")}
             title="New Canvas Board"
             aria-label="New Canvas Board"
-            className="p-1.5 rounded-md text-zinc-400 hover:text-purple-400 hover:bg-[#21262d] border border-transparent hover:border-[#30363d] transition-all cursor-pointer active:scale-95"
+            className="p-1.5 rounded-md text-zinc-400 hover:text-purple-400 hover:bg-rule border border-transparent hover:border-rule-2 transition-all cursor-pointer active:scale-95"
           >
             <LayoutGrid className="w-4 h-4" />
           </button>
@@ -1013,7 +1013,7 @@ export const Sidebar: FC<SidebarProps> = ({
             onClick={() => handleStartCreate("file", "")}
             title="New Note"
             aria-label="New Note"
-            className="p-1.5 rounded-md text-zinc-400 hover:text-sky-400 hover:bg-[#21262d] border border-transparent hover:border-[#30363d] transition-all cursor-pointer active:scale-95"
+            className="p-1.5 rounded-md text-zinc-400 hover:text-sky-400 hover:bg-rule border border-transparent hover:border-rule-2 transition-all cursor-pointer active:scale-95"
           >
             <FilePlus className="w-4 h-4" />
           </button>
@@ -1026,8 +1026,8 @@ export const Sidebar: FC<SidebarProps> = ({
               className="fixed inset-0 z-40"
               onClick={() => setIsSortMenuOpen(false)}
             />
-            <div className="absolute right-2 top-full mt-1 w-52 bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
-              <div className="px-3 py-1.5 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider border-b border-[#21262d]">
+            <div className="absolute right-2 top-full mt-1 w-52 bg-leaf border border-rule-2 rounded-xl shadow-2xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
+              <div className="px-3 py-1.5 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider border-b border-rule">
                 Sort Order
               </div>
               <button
@@ -1036,7 +1036,7 @@ export const Sidebar: FC<SidebarProps> = ({
                   saveSortMode(vaultPath, "custom");
                   setIsSortMenuOpen(false);
                 }}
-                className={`w-full px-3 py-1.5 flex items-center justify-between text-left hover:bg-[#21262d] cursor-pointer ${
+                className={`w-full px-3 py-1.5 flex items-center justify-between text-left hover:bg-rule cursor-pointer ${
                   sortMode === "custom" ? "text-sky-400 font-medium bg-sky-500/10" : "text-zinc-300"
                 }`}
               >
@@ -1052,7 +1052,7 @@ export const Sidebar: FC<SidebarProps> = ({
                   saveSortMode(vaultPath, "alpha-asc");
                   setIsSortMenuOpen(false);
                 }}
-                className={`w-full px-3 py-1.5 flex items-center justify-between text-left hover:bg-[#21262d] cursor-pointer ${
+                className={`w-full px-3 py-1.5 flex items-center justify-between text-left hover:bg-rule cursor-pointer ${
                   sortMode === "alpha-asc" ? "text-sky-400 font-medium bg-sky-500/10" : "text-zinc-300"
                 }`}
               >
@@ -1065,14 +1065,14 @@ export const Sidebar: FC<SidebarProps> = ({
                   saveSortMode(vaultPath, "alpha-desc");
                   setIsSortMenuOpen(false);
                 }}
-                className={`w-full px-3 py-1.5 flex items-center justify-between text-left hover:bg-[#21262d] cursor-pointer ${
+                className={`w-full px-3 py-1.5 flex items-center justify-between text-left hover:bg-rule cursor-pointer ${
                   sortMode === "alpha-desc" ? "text-sky-400 font-medium bg-sky-500/10" : "text-zinc-300"
                 }`}
               >
                 <span>Name (Z → A)</span>
                 {sortMode === "alpha-desc" && <Check className="w-3.5 h-3.5 text-sky-400" />}
               </button>
-              <div className="border-t border-[#21262d] my-1" />
+              <div className="border-t border-rule my-1" />
               <button
                 onClick={() => {
                   setCustomOrder({});
@@ -1081,7 +1081,7 @@ export const Sidebar: FC<SidebarProps> = ({
                   saveSortMode(vaultPath, "custom");
                   setIsSortMenuOpen(false);
                 }}
-                className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-zinc-400 hover:text-amber-400 hover:bg-[#21262d] cursor-pointer"
+                className="w-full px-3 py-1.5 flex items-center gap-2 text-left text-zinc-400 hover:text-amber-400 hover:bg-rule cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3 text-zinc-500" />
                 <span>Reset Custom Order</span>
@@ -1092,14 +1092,14 @@ export const Sidebar: FC<SidebarProps> = ({
       </div>
 
       {/* Dashboard Item */}
-      <div className="px-2 pt-2 pb-1 border-b border-[#21262d]">
+      <div className="px-2 pt-2 pb-1 border-b border-rule">
         <button
           type="button"
           onClick={() => onSelectFile("")}
           className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
             !activeFilePath
               ? "bg-sky-500/15 text-sky-300 border border-sky-500/30 shadow-sm"
-              : "text-zinc-400 hover:bg-[#161b22] hover:text-zinc-200 border border-transparent"
+              : "text-zinc-400 hover:bg-leaf hover:text-zinc-200 border border-transparent"
           }`}
           title="Open dashboard"
         >
@@ -1110,7 +1110,7 @@ export const Sidebar: FC<SidebarProps> = ({
 
       {/* Root Inline Create Form */}
       {creating && creating.parentPath === "" && (
-        <div className="p-2 border-b border-[#21262d] bg-[#161b22]">
+        <div className="p-2 border-b border-rule bg-leaf">
           {renderInlineCreateForm("")}
         </div>
       )}
@@ -1174,7 +1174,7 @@ export const Sidebar: FC<SidebarProps> = ({
             className={`my-2 p-2 rounded-lg border-2 border-dashed flex items-center justify-center gap-1.5 text-xs font-medium transition-all ${
               dragOverTarget === "root"
                 ? "border-sky-400 bg-sky-500/20 text-sky-300 ring-2 ring-sky-500/50"
-                : "border-[#30363d] bg-[#161b22]/70 text-zinc-400 hover:border-zinc-500"
+                : "border-rule-2 bg-leaf/70 text-zinc-400 hover:border-zinc-500"
             }`}
           >
             <ArrowDownToLine className="w-3.5 h-3.5 text-sky-400" />
@@ -1185,11 +1185,11 @@ export const Sidebar: FC<SidebarProps> = ({
 
 
       {/* Settings / Account Button at Bottom of Sidebar */}
-      <div className="p-2 border-t border-[#21262d] bg-[#161b22]">
+      <div className="p-2 border-t border-rule bg-leaf">
         <button
           id="btn-sidebar-settings"
           onClick={onOpenSettings}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-300 hover:text-white hover:bg-[#21262d] border border-transparent hover:border-[#30363d] transition-all cursor-pointer group"
+          className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-zinc-300 hover:text-white hover:bg-rule border border-transparent hover:border-rule-2 transition-all cursor-pointer group"
           title="Account & settings"
         >
           <div className="flex items-center gap-2.5">
@@ -1198,7 +1198,7 @@ export const Sidebar: FC<SidebarProps> = ({
           </div>
           <span
             className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-medium flex items-center gap-1 whitespace-nowrap shrink-0 ${
-              isConnected ? "bg-emerald-500/10 text-emerald-400" : "bg-[#21262d] text-zinc-400"
+              isConnected ? "bg-emerald-500/10 text-emerald-400" : "bg-rule text-zinc-400"
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${isConnected ? "bg-emerald-400" : "bg-zinc-500"}`}></span>
