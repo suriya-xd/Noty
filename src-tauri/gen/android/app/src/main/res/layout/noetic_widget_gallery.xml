@@ -37,7 +37,9 @@
             android:textSize="13sp" />
     </LinearLayout>
 
-    <View
+    <!-- The rule under the header. A FrameLayout, not a View: widgets (RemoteViews) refuse a
+         plain View and the launcher then says "Couldn't add widget". -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="#27292E" />
