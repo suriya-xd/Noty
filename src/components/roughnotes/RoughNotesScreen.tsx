@@ -158,7 +158,7 @@ export const RoughNotesScreen: FC<RoughNotesScreenProps> = ({
   if (!view) return null;
 
   const frame = isMobile
-    ? "fixed inset-0 z-[55] bg-page flex flex-col pt-safe shadow-[0_-16px_48px_rgba(0,0,0,0.5)]"
+    ? "fixed inset-0 z-[55] bg-page flex flex-col pt-safe px-safe shadow-[0_-16px_48px_rgba(0,0,0,0.5)]"
     : "relative w-full max-w-3xl h-[min(86vh,760px)] bg-page border border-rule-2 rounded-2xl shadow-2xl flex flex-col overflow-hidden";
 
   const body =
@@ -332,11 +332,11 @@ const InboxView: FC<{
     <>
       {asTab ? (
         <header className="pt-safe shrink-0">
-          <div className="h-12" />
-          <div className="px-4 pb-3 flex items-end justify-between gap-3">
+          <div className="h-12 landscape:h-3" />
+          <div className="px-4 pb-3 landscape:pb-2 flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="font-headline text-[28px] leading-tight font-semibold text-ink-hi">Inbox</h1>
-              <p className="text-[13px] text-soft mt-0.5 line-clamp-2">{subtitle}</p>
+              <h1 className="font-headline text-[28px] landscape:text-[22px] leading-tight font-semibold text-ink-hi">Inbox</h1>
+              <p className="text-[13px] text-soft mt-0.5 line-clamp-2 landscape:line-clamp-1">{subtitle}</p>
             </div>
             <div className="shrink-0">{newButton}</div>
           </div>

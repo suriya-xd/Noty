@@ -104,6 +104,37 @@ function useKeyboardOverlap(): number {
   return overlap;
 }
 
+/**
+ * Whether the phone is on its side, and whether it's short on height too (sideways with the
+ * keyboard up), when the note screen keeps only the page and the formatting bar.
+ */
+function useLandscape(): { landscape: boolean; cramped: boolean } {
+  const read = () => {
+    if (typeof window === "undefined") return { landscape: false, cramped: false };
+    const landscape = !!window.matchMedia?.("(orientation: landscape)").matches;
+    const height = window.visualViewport?.height ?? window.innerHeight;
+    return { landscape, cramped: landscape && height < 300 };
+  };
+  const [state, setState] = useState(read);
+  useEffect(() => {
+    const update = () =>
+      setState((prev) => {
+        const next = read();
+        return next.landscape === prev.landscape && next.cramped === prev.cramped ? prev : next;
+      });
+    const mq = window.matchMedia?.("(orientation: landscape)");
+    mq?.addEventListener?.("change", update);
+    window.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("resize", update);
+    return () => {
+      mq?.removeEventListener?.("change", update);
+      window.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("resize", update);
+    };
+  }, []);
+  return state;
+}
+
 /** Releases (takes off the history) every Back entry in a trail. */
 function releaseAll(trail: { current: (() => void)[] }) {
   const releases = trail.current;
@@ -493,6 +524,8 @@ export const MobileShell: FC<MobileShellProps> = ({
   };
 
   const keyboardOverlap = useKeyboardOverlap();
+  // Sideways the dock becomes a rail down the left edge, headers get shorter and pages wider.
+  const { landscape, cramped } = useLandscape();
 
   // ---- The notes shelf: one page per folder (or per note's links) --------------------------
   const [levels, setLevels] = useState<Level[]>(() => chainTo(""));
@@ -885,10 +918,10 @@ export const MobileShell: FC<MobileShellProps> = ({
           {syncChip}
           <IconButton icon={Settings2} label="Sync and settings" onClick={() => setSettingsOpen(true)} />
         </div>
-        <p className="px-4 -mt-1 pb-3 text-[13px] text-soft">{summaryLine}</p>
+        <p className="px-4 -mt-1 pb-3 landscape:pb-2 text-[13px] text-soft">{summaryLine}</p>
       </header>
 
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-8 space-y-7">
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 landscape:px-5 pb-8 space-y-7">
         {rootNodes.length === 0 ? (
           <div className="pt-16 flex flex-col items-center text-center">
             <BookOpen className="w-8 h-8 text-soft" />
@@ -948,7 +981,7 @@ export const MobileShell: FC<MobileShellProps> = ({
             {topFolders.length > 0 && (
               <section>
                 <SectionLabel>Folders</SectionLabel>
-                <ul className="grid grid-cols-2 gap-2.5">
+                <ul className="grid grid-cols-2 landscape:grid-cols-3 gap-2.5">
                   {topFolders.map((folder) => (
                     <li key={folder.path} className="min-w-0">
                       <Notebook name={folder.name} meta={folderMeta(folder)} onOpen={() => openFolder(folder.path)} />
@@ -1094,7 +1127,7 @@ export const MobileShell: FC<MobileShellProps> = ({
             {subfolders.length > 0 && (
               <section className="pt-1">
                 <SectionLabel>Folders</SectionLabel>
-                <ul className="grid grid-cols-2 gap-2.5">{subfolders.map((f) => notebook(f, children))}</ul>
+                <ul className="grid grid-cols-2 landscape:grid-cols-3 gap-2.5">{subfolders.map((f) => notebook(f, children))}</ul>
               </section>
             )}
             {notes.length > 0 && (
@@ -1142,13 +1175,13 @@ export const MobileShell: FC<MobileShellProps> = ({
     return (
       <>
         <header className="pt-safe shrink-0">
-          <div className="h-12 pl-4 pr-3 flex items-center justify-between gap-2">
+          <div className="h-12 landscape:h-10 pl-4 pr-3 flex items-center justify-between gap-2">
             {index === 0 ? <span /> : crumbs(index)}
             {index === 0 && syncChip}
           </div>
-          <div className="px-4 pb-3 flex items-end justify-between gap-3">
+          <div className="px-4 pb-3 landscape:pb-2 flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="font-headline text-[28px] leading-tight font-semibold text-ink-hi break-words line-clamp-2">
+              <h1 className="font-headline text-[28px] landscape:text-[22px] leading-tight font-semibold text-ink-hi break-words line-clamp-2 landscape:line-clamp-1">
                 {levelTitle(level)}
               </h1>
               <p className="text-[13px] text-soft mt-0.5">{meta}</p>
@@ -1170,9 +1203,9 @@ export const MobileShell: FC<MobileShellProps> = ({
   const searchPage = (
     <div className="absolute inset-0 z-[40] bg-page flex flex-col">
       <header className="pt-safe shrink-0">
-        <div className="h-12" />
-        <div className="px-4 pb-3">
-          <h1 className="font-headline text-[28px] leading-tight font-semibold text-ink-hi">Search</h1>
+        <div className="h-12 landscape:h-3" />
+        <div className="px-4 pb-3 landscape:pb-2">
+          <h1 className="font-headline text-[28px] landscape:text-[22px] leading-tight font-semibold text-ink-hi">Search</h1>
           <p className="text-[13px] text-soft mt-0.5">
             {matchCount === 0 ? "Names and folder paths" : `${matchCount} ${matchCount === 1 ? "match" : "matches"}`}
           </p>
@@ -1305,13 +1338,13 @@ export const MobileShell: FC<MobileShellProps> = ({
   const changedFiles = (status?.files ?? []).filter((f) => f.not_uploaded || f.has_remote_update);
   const settingsScreen = (
     <div className="h-full flex flex-col bg-page">
-      <header className="pt-safe shrink-0 border-b border-rule">
-        <div className="h-14 px-1.5 flex items-center gap-1">
+      <header className="pt-safe px-safe shrink-0 border-b border-rule">
+        <div className="h-14 landscape:h-12 px-1.5 flex items-center gap-1">
           <IconButton icon={ArrowLeft} label="Back" onClick={closeSettings} />
           <h1 className="font-headline text-[20px] font-semibold text-ink-hi">Sync & settings</h1>
         </div>
       </header>
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-10 space-y-7">
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-10 space-y-7 landscape:w-full landscape:max-w-2xl landscape:mx-auto">
         <section className="rounded-2xl bg-leaf border border-rule p-5">
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${tone.iconWrap}`}>
             <sync.icon className="w-6 h-6" />
@@ -1479,8 +1512,10 @@ export const MobileShell: FC<MobileShellProps> = ({
 
   const editorScreen = activeFilePath ? (
     <div className="h-full flex flex-col bg-page">
-      <header className="pt-safe bg-page border-b border-rule shrink-0">
-        <div className="h-14 px-1.5 flex items-center gap-0.5">
+      {/* Sideways with the keyboard up there's room only for the page and the formatting bar;
+          Undo and Redo move into the bar meanwhile. */}
+      <header className={`pt-safe px-safe bg-page border-b border-rule shrink-0 ${cramped ? "hidden" : ""}`}>
+        <div className="h-14 landscape:h-12 px-1.5 flex items-center gap-0.5">
           <IconButton icon={ArrowLeft} label="Back" onClick={leaveNote} />
           <button
             type="button"
@@ -1561,8 +1596,33 @@ export const MobileShell: FC<MobileShellProps> = ({
       </div>
 
       {!activeIsCanvas && (
-        <div className="shrink-0 bg-leaf border-t border-rule pb-safe">
-          <div role="toolbar" aria-label="Formatting" className="h-12 px-1 flex items-center overflow-x-auto no-scrollbar">
+        <div className="shrink-0 bg-leaf border-t border-rule pb-safe px-safe">
+          <div
+            role="toolbar"
+            aria-label="Formatting"
+            className={`h-12 px-1 flex items-center overflow-x-auto no-scrollbar ${landscape ? "max-w-[760px] mx-auto" : ""}`}
+          >
+            {cramped &&
+              (
+                [
+                  { label: "Undo", icon: Undo2, enabled: undoState.canUndo, run: () => editorApi.current?.undo() },
+                  { label: "Redo", icon: Redo2, enabled: undoState.canRedo, run: () => editorApi.current?.redo() },
+                ] as const
+              ).map((b) => (
+                <button
+                  key={b.label}
+                  type="button"
+                  aria-label={b.label}
+                  disabled={!b.enabled}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={b.run}
+                  className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center text-ink-2 active:bg-rule-2 active:text-ink-hi disabled:text-faint"
+                >
+                  <b.icon className="w-5 h-5" />
+                </button>
+              ))}
+            {cramped && <span aria-hidden className="w-px h-6 mx-1 bg-rule-2 shrink-0" />}
             {formatButtons.map((b) => (
               <button
                 key={b.kind}
@@ -1632,7 +1692,9 @@ export const MobileShell: FC<MobileShellProps> = ({
     const blob = indicatorRef.current;
     const group = tabsRef.current;
     if (!blob || !group) return;
-    const w = (group.clientWidth - 8) / TABS.length;
+    // Along the dock, or down the rail when the phone is on its side.
+    const vertical = group.dataset.axis === "y";
+    const w = ((vertical ? group.clientHeight : group.clientWidth) - 8) / TABS.length;
     let left: number;
     let right: number;
     if (p <= 0 || p >= last) {
@@ -1651,16 +1713,26 @@ export const MobileShell: FC<MobileShellProps> = ({
       right = i0 + f + 1 + pull;
     }
     const stretch = right - left - 1;
-    blob.style.width = `${(right - left) * w}px`;
-    blob.style.transform = `translate3d(${left * w}px, 0, 0) scaleY(${1 - Math.abs(stretch) * 0.28})`;
+    const thin = 1 - Math.abs(stretch) * 0.28;
+    if (vertical) {
+      blob.style.width = "";
+      blob.style.height = `${(right - left) * w}px`;
+      blob.style.transform = `translate3d(0, ${left * w}px, 0) scaleX(${thin})`;
+    } else {
+      blob.style.height = "";
+      blob.style.width = `${(right - left) * w}px`;
+      blob.style.transform = `translate3d(${left * w}px, 0, 0) scaleY(${thin})`;
+    }
   }, [last]);
 
   /** A little wobble as the drop settles on a tab. */
   const wobble = () => {
     const blob = indicatorRef.current;
     if (!blob || reducedMotion() || typeof blob.animate !== "function") return;
+    const vertical = tabsRef.current?.dataset.axis === "y";
+    const k = (a: number, b: number) => ({ scale: vertical ? `${b} ${a}` : `${a} ${b}` });
     blob.animate(
-      [{ scale: "1 1" }, { scale: "1.08 0.9" }, { scale: "0.97 1.04" }, { scale: "1.01 0.99" }, { scale: "1 1" }],
+      [k(1, 1), k(1.08, 0.9), k(0.97, 1.04), k(1.01, 0.99), k(1, 1)],
       { duration: 460, easing: "ease-out" }
     );
   };
@@ -1704,7 +1776,9 @@ export const MobileShell: FC<MobileShellProps> = ({
     glideTo(tabIndex);
   }, [tabIndex, glideTo]);
 
-  // First frame in place, and again whenever the dock changes width (rotation, split screen).
+  // First frame in place, and again whenever the dock changes size or turns into the rail
+  // (rotation, split screen, the dock coming back after a search).
+  const dockShown = !searchFocused;
   useLayoutEffect(() => {
     draw(pos.current);
     const group = tabsRef.current;
@@ -1712,7 +1786,7 @@ export const MobileShell: FC<MobileShellProps> = ({
     const ro = new ResizeObserver(() => draw(pos.current));
     ro.observe(group);
     return () => ro.disconnect();
-  }, [draw]);
+  }, [draw, landscape, dockShown]);
   useEffect(() => () => {
     if (motion.current) cancelAnimationFrame(motion.current.raf);
   }, []);
@@ -1765,13 +1839,14 @@ export const MobileShell: FC<MobileShellProps> = ({
   /** The highlight slides along with a finger dragged across the tabs, and the pages with it. */
   const tabPointer = {
     onPointerDown: (e: ReactPointerEvent) => {
-      tabDrag.current = { id: e.pointerId, x0: e.clientX, moved: false };
+      tabDrag.current = { id: e.pointerId, x0: tabsRef.current?.dataset.axis === "y" ? e.clientY : e.clientX, moved: false };
     },
     onPointerMove: (e: ReactPointerEvent) => {
       const d = tabDrag.current;
       const group = tabsRef.current;
       if (!d || d.id !== e.pointerId || !group) return;
-      if (!d.moved && Math.abs(e.clientX - d.x0) < 8) return;
+      const vertical = group.dataset.axis === "y";
+      if (!d.moved && Math.abs((vertical ? e.clientY : e.clientX) - d.x0) < 8) return;
       if (!d.moved) {
         d.moved = true;
         group.setPointerCapture(e.pointerId);
@@ -1779,8 +1854,9 @@ export const MobileShell: FC<MobileShellProps> = ({
         motion.current = null;
       }
       const rect = group.getBoundingClientRect();
-      const w = (rect.width - 8) / TABS.length;
-      pos.current = Math.max(0, Math.min(last, (e.clientX - rect.left - 4 - w / 2) / w));
+      const w = ((vertical ? rect.height : rect.width) - 8) / TABS.length;
+      const along = vertical ? e.clientY - rect.top : e.clientX - rect.left;
+      pos.current = Math.max(0, Math.min(last, (along - 4 - w / 2) / w));
       draw(pos.current);
     },
     onPointerUp: (e: ReactPointerEvent) => {
@@ -1799,64 +1875,91 @@ export const MobileShell: FC<MobileShellProps> = ({
     },
   };
 
-  const dock = (
+  const dockTabs = (
+    <div
+      ref={tabsRef}
+      data-axis={landscape ? "y" : "x"}
+      className={`relative bg-leaf border border-rule p-1 flex touch-none ${
+        landscape ? "w-[72px] flex-col rounded-[22px]" : "flex-1 min-w-0 h-14 rounded-[20px]"
+      }`}
+      {...tabPointer}
+    >
+      <span
+        ref={indicatorRef}
+        aria-hidden
+        className={`absolute rounded-[16px] bg-rule-2 will-change-transform ${landscape ? "left-1 right-1 top-1" : "top-1 bottom-1 left-1"}`}
+        style={{ transformOrigin: "50% 50%" }}
+      />
+      {dockItems.map((t, i) => {
+        const active = i === tabIndex;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => chooseTab(t.id)}
+            aria-current={active ? "page" : undefined}
+            aria-label={t.id === "inbox" ? `Inbox, ${inboxCount} to file` : undefined}
+            className={`relative z-[1] flex flex-col items-center justify-center gap-0.5 rounded-[16px] transition-colors ${
+              landscape ? "h-[52px] w-full" : "flex-1 min-w-0"
+            } ${active ? "text-ink-hi" : "text-soft active:text-ink-hi"}`}
+          >
+            <span className="relative">
+              <t.icon className="w-5 h-5" />
+              {t.id === "inbox" && inboxCount > 0 && (
+                <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[10px] leading-4 font-semibold text-on-accent text-center">
+                  {inboxCount > 99 ? "99+" : inboxCount}
+                </span>
+              )}
+            </span>
+            <span className={`text-[11px] ${active ? "font-semibold" : "font-medium"}`}>{t.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+  const newButton = (
+    <button
+      type="button"
+      onClick={() => setCreateMenuOpen(true)}
+      aria-label="New note, folder or canvas"
+      className={`m-press shrink-0 rounded-[20px] bg-leaf border border-rule text-ink-hi flex flex-col items-center justify-center gap-0.5 ${
+        landscape ? "w-[72px] h-[52px]" : "w-14 h-14"
+      }`}
+    >
+      <Plus className="w-5 h-5" strokeWidth={2.25} />
+      <span className="text-[11px] font-medium text-soft">New</span>
+    </button>
+  );
+  const roughButton = (
+    <button
+      type="button"
+      onClick={onNewRoughNote}
+      aria-label="New rough note"
+      className={`m-press shrink-0 rounded-[20px] bg-sky-500 text-on-accent flex flex-col items-center justify-center gap-0.5 shadow-[0_6px_20px_rgba(0,0,0,0.35)] ${
+        landscape ? "w-[72px] h-14" : "w-16 h-14"
+      }`}
+    >
+      <PenLine className="w-5 h-5" strokeWidth={2.25} />
+      <span className="text-[11px] font-semibold">Rough</span>
+    </button>
+  );
+  const dock = landscape ? (
+    // On its side: a rail down the left edge, clear of a camera cutout there. The tabs at the top,
+    // where the thumb holding that edge reaches; writing at the bottom.
+    <nav aria-label="Primary" className="shrink-0 h-full bg-page border-r border-rule pl-safe pt-safe pb-safe">
+      <div className="h-full w-[88px] py-2 flex flex-col items-center gap-2 overflow-hidden">
+        {dockTabs}
+        <span className="flex-1 min-h-0" />
+        {newButton}
+        {roughButton}
+      </div>
+    </nav>
+  ) : (
     <nav aria-label="Primary" className="shrink-0 bg-page pb-safe">
       <div className="h-[72px] px-3 flex items-center gap-2">
-        <div
-          ref={tabsRef}
-          className="relative flex-1 min-w-0 h-14 rounded-[20px] bg-leaf border border-rule p-1 flex touch-none"
-          {...tabPointer}
-        >
-          <span
-            ref={indicatorRef}
-            aria-hidden
-            className="absolute top-1 bottom-1 left-1 rounded-[16px] bg-rule-2 will-change-transform"
-            style={{ transformOrigin: "50% 50%" }}
-          />
-          {dockItems.map((t, i) => {
-            const active = i === tabIndex;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => chooseTab(t.id)}
-                aria-current={active ? "page" : undefined}
-                aria-label={t.id === "inbox" ? `Inbox, ${inboxCount} to file` : undefined}
-                className={`relative z-[1] flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-[16px] transition-colors ${
-                  active ? "text-ink-hi" : "text-soft active:text-ink-hi"
-                }`}
-              >
-                <span className="relative">
-                  <t.icon className="w-5 h-5" />
-                  {t.id === "inbox" && inboxCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-sky-500 text-[10px] leading-4 font-semibold text-on-accent text-center">
-                      {inboxCount > 99 ? "99+" : inboxCount}
-                    </span>
-                  )}
-                </span>
-                <span className={`text-[11px] ${active ? "font-semibold" : "font-medium"}`}>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          onClick={() => setCreateMenuOpen(true)}
-          aria-label="New note, folder or canvas"
-          className="m-press w-14 h-14 shrink-0 rounded-[20px] bg-leaf border border-rule text-ink-hi flex flex-col items-center justify-center gap-0.5"
-        >
-          <Plus className="w-5 h-5" strokeWidth={2.25} />
-          <span className="text-[11px] font-medium text-soft">New</span>
-        </button>
-        <button
-          type="button"
-          onClick={onNewRoughNote}
-          aria-label="New rough note"
-          className="m-press w-16 h-14 shrink-0 rounded-[20px] bg-sky-500 text-on-accent flex flex-col items-center justify-center gap-0.5 shadow-[0_6px_20px_rgba(0,0,0,0.35)]"
-        >
-          <PenLine className="w-5 h-5" strokeWidth={2.25} />
-          <span className="text-[11px] font-semibold">Rough</span>
-        </button>
+        {dockTabs}
+        {newButton}
+        {roughButton}
       </div>
     </nav>
   );
@@ -1878,15 +1981,17 @@ export const MobileShell: FC<MobileShellProps> = ({
   return (
     <div className="m-shell relative flex flex-col h-app w-screen overflow-hidden bg-page text-ink select-none">
       {/* The page underneath: moves aside when a note or the settings slide over it. */}
-      <div ref={pageRef} className="flex-1 min-h-0 flex flex-col">
-        <main ref={mainRef} className="flex-1 min-h-0 relative overflow-hidden">
+      <div ref={pageRef} className={`flex-1 min-h-0 flex ${landscape ? "flex-row" : "flex-col"}`}>
+        {landscape && !searchFocused && dock}
+        <main ref={mainRef} className="flex-1 min-h-0 min-w-0 relative overflow-hidden">
           {[dashboardTab, notesTab, inboxPage].map((content, i) => (
             <div
               key={TABS[i]}
               ref={(node) => {
                 paneRefs.current[i] = node;
               }}
-              className="absolute inset-0 flex flex-col bg-page"
+              // Sideways, the right edge keeps clear of a camera cutout there (the rail has the left).
+              className={`absolute inset-0 flex flex-col bg-page ${landscape ? "pr-safe" : ""}`}
               aria-hidden={i !== tabIndex || undefined}
               inert={i !== tabIndex || undefined}
             >
@@ -1895,7 +2000,7 @@ export const MobileShell: FC<MobileShellProps> = ({
           ))}
         </main>
         {/* While typing a search the keyboard needs the room. */}
-        {!searchFocused && dock}
+        {!landscape && !searchFocused && dock}
       </div>
 
       <PushedScreen open={settingsOpen} onSwipedBack={closeSettings} underRef={pageRef} label="Sync and settings">

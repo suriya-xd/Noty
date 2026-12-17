@@ -60,6 +60,14 @@ const RoughNotesScreen = lazy(() =>
 const InboxPage = lazy(() =>
   import("./components/roughnotes/RoughNotesScreen").then((m) => ({ default: m.InboxPage }))
 );
+/** Narrow windows, and phones in either orientation (a touch screen whose short side is under 500px). */
+function phoneLayoutWanted(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.innerWidth < 768) return true;
+  const coarse = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+  return coarse && Math.min(window.screen?.width ?? window.innerWidth, window.screen?.height ?? window.innerHeight) < 500;
+}
+
 const MobileShell = lazy(() => import("./components/mobile/MobileShell").then((m) => ({ default: m.MobileShell })));
 const MobileConflictView = lazy(() =>
   import("./components/mobile/MobileConflictView").then((m) => ({ default: m.MobileConflictView }))
@@ -150,10 +158,10 @@ export default function App() {
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  // Responsive device view detection (Mobile vs Desktop)
-  const [isMobile, setIsMobile] = useState<boolean>(
-    () => typeof window !== "undefined" && window.innerWidth < 768
-  );
+  // Responsive device view detection (Mobile vs Desktop). A phone keeps the phone layout when it's
+  // turned on its side (wider than 768 then, but short and touch-driven); MobileShell lays it out
+  // for landscape. Tablets and desktop windows get the desktop layout.
+  const [isMobile, setIsMobile] = useState<boolean>(() => phoneLayoutWanted());
 
   // Pins and recently opened items belong to the open workspace. A layout effect, so the
   // dashboard never paints the previous workspace's items.
@@ -162,7 +170,7 @@ export default function App() {
 
   useEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
+      setIsMobile(phoneLayoutWanted());
     };
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);

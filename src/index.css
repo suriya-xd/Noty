@@ -228,6 +228,17 @@ html.m-theme .m-paper {
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+/* Sideways a phone's camera cutout and gesture edge sit at the left or right. */
+.pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+.pr-safe {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+.px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
 
 .no-scrollbar {
   scrollbar-width: none;
@@ -301,6 +312,20 @@ html.m-theme .m-paper::after {
   background-position: 16px 0;
   background-repeat: no-repeat;
 }
+/*
+ * Sideways, the page keeps a readable measure: the text column stays about 70 characters wide,
+ * centred, with the paper either side of it (and clear of the camera cutout).
+ */
+@media (orientation: landscape) {
+  .m-shell .cm-editor .cm-scroller {
+    padding-left: max(env(safe-area-inset-left, 0px), calc((100% - 760px) / 2));
+    padding-right: max(env(safe-area-inset-right, 0px), calc((100% - 760px) / 2));
+  }
+  .m-shell .cm-editor .cm-content {
+    padding-bottom: 64px !important;
+  }
+}
+
 /* A serif carries weight well: headings set a step lighter than the desktop's. */
 .m-shell .cm-editor .cm-md-h1,
 .m-shell .cm-editor .cm-md-h2 {
