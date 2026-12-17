@@ -57,6 +57,9 @@ const AssetsModal = lazy(() => import("./components/AssetsModal").then((m) => ({
 const RoughNotesScreen = lazy(() =>
   import("./components/roughnotes/RoughNotesScreen").then((m) => ({ default: m.RoughNotesScreen }))
 );
+const InboxPage = lazy(() =>
+  import("./components/roughnotes/RoughNotesScreen").then((m) => ({ default: m.InboxPage }))
+);
 const MobileShell = lazy(() => import("./components/mobile/MobileShell").then((m) => ({ default: m.MobileShell })));
 const MobileConflictView = lazy(() =>
   import("./components/mobile/MobileConflictView").then((m) => ({ default: m.MobileConflictView }))
@@ -137,6 +140,9 @@ export default function App() {
   /** Rough notes in the open workspace's inbox (local only, never synced). */
   const [roughNotes, setRoughNotes] = useState<RoughNote[]>([]);
   const [roughRequest, setRoughRequest] = useState<RoughNotesRequest | null>(null);
+  // On a phone the inbox is a tab of MobileShell: asking for it switches to that tab (`seq` changes
+  // on each ask). On a desktop it's a view of the rough notes dialog.
+  const [inboxTabRequest, setInboxTabRequest] = useState<{ seq: number } | null>(null);
 
   // Toast helper
   const showToast = (text: string, type: "success" | "error" | "info" = "info") => {
@@ -165,7 +171,7 @@ export default function App() {
   // The phone layout has its own palette and type (index.css, html.m-theme); the system bars follow it.
   useLayoutEffect(() => {
     document.documentElement.classList.toggle("m-theme", isMobile);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isMobile ? "#15130f" : "#0d1117");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isMobile ? "#101113" : "#0d1117");
   }, [isMobile]);
 
   // 1. Refresh repository and file status
@@ -298,6 +304,13 @@ export default function App() {
     [vaultPath]
   );
 
+  const openInbox = () => {
+    if (isMobile) setInboxTabRequest((r) => ({ seq: (r?.seq ?? 0) + 1 }));
+    else setRoughRequest({ view: "inbox" });
+  };
+  const openInboxRef = useRef(openInbox);
+  openInboxRef.current = openInbox;
+
   // "Share to Noetic" (Android): text shared from another app waits in MainActivity.kt until the
   // page takes it, once the open workspace is known. Each share becomes a pending rough note.
   const statusLoaded = status !== null;
@@ -319,7 +332,7 @@ export default function App() {
           await roughIO.write(note.path, serializeRoughNote(note));
         }
         await refreshRoughNotes();
-        setRoughRequest({ view: "inbox" });
+        openInboxRef.current();
         showToast(texts.length === 1 ? "Shared text added to your inbox." : `${texts.length} shared texts added to your inbox.`, "success");
       } catch (err) {
         showToast(`Couldn't keep the shared text: ${err instanceof Error ? err.message : String(err)}`, "error");
@@ -962,7 +975,24 @@ export default function App() {
               onOpenAccountSettings={() => setIsAccountSettingsOpen(true)}
               onOpenAssets={() => setIsAssetsOpen(true)}
               onNewRoughNote={() => setRoughRequest({ view: "capture" })}
-              onOpenInbox={() => setRoughRequest({ view: "inbox" })}
+              inboxTabRequest={inboxTabRequest}
+              inboxPage={
+                <Suspense fallback={null}>
+                  <InboxPage
+                    notes={roughNotes}
+                    files={notesOnly}
+                    workspace={roughWorkspace}
+                    io={roughIO}
+                    runChange={(change) => withNotesOnDisk(true, change)}
+                    onInboxChanged={refreshRoughNotes}
+                    onNew={() => setRoughRequest({ view: "capture" })}
+                    onEdit={(path) => setRoughRequest({ view: "capture", path })}
+                    onFile={(path) => setRoughRequest({ view: "file", path })}
+                    onOpenNote={(path) => void handleSelectFile(path)}
+                    showToast={showToast}
+                  />
+                </Suspense>
+              }
               inboxCount={roughNotes.filter((n) => n.status === "pending").length}
               folderRequest={folderRequest}
               onSimulateState={handleSimulateState}

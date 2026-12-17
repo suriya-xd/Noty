@@ -14,7 +14,7 @@ import type { CSSProperties, FC, ReactNode, RefObject } from "react";
 export const SETTLE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const SETTLE_MS = 340;
 
-const reducedMotion = () =>
+export const reducedMotion = () =>
   typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -186,6 +186,123 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, options: SwipeOptio
     const onTouchEnd = (e: TouchEvent) => {
       if (state === "active") {
         // A pause before letting go means no throw.
+        const v = e.timeStamp - last.t > 80 ? 0 : velocity;
+        swallowNextClick();
+        opts.current.onEnd(last.d, v);
+      }
+      reset();
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [ref, enabled]);
+}
+
+/** True when the touch starts inside something that can still scroll sideways the way the finger goes. */
+export function canScrollToward(target: EventTarget | null, stopAt: HTMLElement, dx: number): boolean {
+  let el = target instanceof Element ? target : null;
+  while (el && el !== stopAt) {
+    if (el instanceof HTMLElement && el.scrollWidth > el.clientWidth + 1) {
+      const ox = getComputedStyle(el).overflowX;
+      if (ox === "auto" || ox === "scroll") {
+        // A finger going left scrolls the content on to the right, and back.
+        if (dx < 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 1) return true;
+        if (dx > 0 && el.scrollLeft > 0) return true;
+      }
+    }
+    el = el.parentElement;
+  }
+  return false;
+}
+
+export interface PagerSwipeOptions {
+  enabled?: boolean;
+  /**
+   * Whether a swipe that has just shown its direction may move the pages: `dx` is the finger's
+   * sideways movement so far (positive: rightwards, so the page on the left comes in).
+   */
+  allow: (dx: number, target: EventTarget | null) => boolean;
+  /** Asked when the swipe would start: something else may have taken the touch meanwhile. */
+  blocked?: () => boolean;
+  onStart?: () => void;
+  /** The finger's sideways movement since the swipe started, either way. */
+  onMove: (dx: number) => void;
+  /** The finger let go; velocity in px/ms, positive rightwards. */
+  onEnd: (dx: number, velocity: number) => void;
+}
+
+/**
+ * Follows a one-finger sideways swipe either way (for side-by-side pages). As with useSwipe the
+ * first few pixels decide: mostly sideways, allowed that way and not taken by anything else makes
+ * it this swipe; anything else is left alone. Listens on the element, after its children, so a
+ * swipe a child takes (a page stack's swipe back) can be refused through `allow`.
+ */
+export function usePagerSwipe(ref: RefObject<HTMLElement | null>, options: PagerSwipeOptions) {
+  const opts = useRef(options);
+  opts.current = options;
+  const enabled = options.enabled ?? true;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !enabled) return;
+    let start: { x: number; y: number; target: EventTarget | null } | null = null;
+    let state: "idle" | "deciding" | "active" = "idle";
+    let last = { d: 0, t: 0 };
+    let velocity = 0;
+
+    const reset = () => {
+      state = "idle";
+      start = null;
+    };
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) {
+        if (state === "active") opts.current.onEnd(last.d, 0);
+        reset();
+        return;
+      }
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY, target: e.target };
+      state = "deciding";
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (state === "idle" || !start) return;
+      const t = e.touches[0];
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      if (state === "deciding") {
+        if (Math.abs(dx) < LOCK_PX && Math.abs(dy) < LOCK_PX) return;
+        if (
+          !(Math.abs(dx) > Math.abs(dy) * 1.2) ||
+          canScrollToward(start.target, el, dx) ||
+          !opts.current.allow(dx, start.target) ||
+          opts.current.blocked?.()
+        ) {
+          reset();
+          return;
+        }
+        state = "active";
+        // Measured from here, so the page doesn't jump by the pixels it took to decide.
+        start = { ...start, x: t.clientX };
+        last = { d: 0, t: e.timeStamp };
+        velocity = 0;
+        opts.current.onStart?.();
+      }
+      if (e.cancelable) e.preventDefault();
+      const d = t.clientX - start.x;
+      const dt = e.timeStamp - last.t;
+      if (dt > 0) velocity = 0.7 * ((d - last.d) / dt) + 0.3 * velocity;
+      last = { d, t: e.timeStamp };
+      opts.current.onMove(d);
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (state === "active") {
         const v = e.timeStamp - last.t > 80 ? 0 : velocity;
         swallowNextClick();
         opts.current.onEnd(last.d, v);

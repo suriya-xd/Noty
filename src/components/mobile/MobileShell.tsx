@@ -73,7 +73,7 @@ import { useNoteHierarchy } from "../../utils/useNoteHierarchy";
 import { dashboardItems, recordOpened, togglePin, useQuickAccess } from "../../utils/quickAccess";
 import type { DragItem, DropTarget } from "./useTreeDrag";
 import { ConfirmSheet, Sheet, SheetAction, TextPromptSheet } from "./mobileUi";
-import { PageStack, PushedScreen, inSidewaysScroller, place, settle } from "./gestures";
+import { PageStack, PushedScreen, inSidewaysScroller, reducedMotion, shouldCommit, usePagerSwipe } from "./gestures";
 import type { StackPage } from "./gestures";
 import { goBack, pushBackEntry, useBackLayer, useBackNavigation } from "../../utils/backNavigation";
 import type { HistoryStatus } from "../editorHistory";
@@ -138,8 +138,10 @@ interface MobileShellProps {
   onOpenAssets?: () => void;
   /** Opens a blank rough note. */
   onNewRoughNote: () => void;
-  /** Opens the rough notes inbox. */
-  onOpenInbox: () => void;
+  /** The rough notes inbox, shown as the third tab (App renders it: it owns the rough notes). */
+  inboxPage: ReactNode;
+  /** Asks for the inbox tab (a shared text just landed there); `seq` changes on each ask. */
+  inboxTabRequest?: { seq: number } | null;
   /** Rough notes waiting to be filed. */
   inboxCount: number;
   /** A folder to show, from a tap in the home screen gallery widget; `seq` changes on each tap. */
@@ -156,7 +158,9 @@ interface TreeNode {
   children: TreeNode[];
 }
 
-type Tab = "dashboard" | "notes";
+type Tab = "dashboard" | "notes" | "inbox";
+/** The tabs, left to right, as they sit in the dock and side by side under a swipe. */
+const TABS: Tab[] = ["dashboard", "notes", "inbox"];
 
 /**
  * A page of the notes shelf: a folder's contents, or the notes a note links to (`chain`: the notes
@@ -224,7 +228,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  * Bookcloth colours for folder spines, picked from the folder's name so a folder keeps its colour.
  * Deep and dusty, so they read on the dark page without glowing.
  */
-const SPINES = ["#7d3b33", "#3f5e4b", "#3a4d66", "#8c6b39", "#5b4636", "#4c5a5f", "#6b4a3a", "#55603a"];
+const SPINES = ["#dc2626", "#059669", "#2563eb", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#65a30d"];
 function spineColour(name: string): string {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
@@ -420,7 +424,8 @@ export const MobileShell: FC<MobileShellProps> = ({
   onOpenAccountSettings,
   onOpenAssets,
   onNewRoughNote,
-  onOpenInbox,
+  inboxPage,
+  inboxTabRequest,
   inboxCount,
   folderRequest,
   onSimulateState,
@@ -1518,7 +1523,8 @@ export const MobileShell: FC<MobileShellProps> = ({
       </header>
 
       {noteBanner}
-      <div className="flex-1 min-h-0 relative overflow-hidden">
+      {/* A note is read on warm paper (index.css, .m-paper); the chrome around it keeps true colours. */}
+      <div className={`flex-1 min-h-0 relative overflow-hidden ${activeIsCanvas ? "" : "m-paper"}`}>
         {activeIsCanvas ? (
           <CanvasView
             key={`${activeFilePath}:${editorVersion}`}
@@ -1587,30 +1593,176 @@ export const MobileShell: FC<MobileShellProps> = ({
     </div>
   ) : null;
 
-  // ---- the dock ------------------------------------------------------------
+  // ---- the tabs and the dock ------------------------------------------------
+  // Home, Notes and Inbox sit side by side. A sideways swipe on the page drags them along with the
+  // finger, and the dock's highlight follows the same position as a drop of liquid: its leading
+  // edge runs ahead and its trailing edge lags, so it stretches (and thins) between two tabs and
+  // gathers itself again when it lands, with a small wobble. Everything is driven from one number,
+  // `pos` (0 = Home, 1 = Notes, 2 = Inbox, fractions in between), written straight to the
+  // elements' styles each frame, so it keeps up with the finger.
   const pageRef = useRef<HTMLDivElement>(null);
-  const dockItems: { id: Tab | "inbox"; label: string; icon: LucideIcon }[] = [
+  const mainRef = useRef<HTMLElement>(null);
+  const paneRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const dockItems: { id: Tab; label: string; icon: LucideIcon }[] = [
     { id: "dashboard", label: "Home", icon: Home },
     { id: "notes", label: "Notes", icon: BookOpen },
     { id: "inbox", label: "Inbox", icon: InboxIcon },
   ];
-  const tabIndex = tab === "dashboard" ? 0 : 1;
+  const last = TABS.length - 1;
+  const tabIndex = TABS.indexOf(tab);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const tabDrag = useRef<{ id: number; x0: number; moved: boolean } | null>(null);
+  const pos = useRef(tabIndex);
+  const motion = useRef<{ raf: number; target: number } | null>(null);
+  /** A swipe in progress: where it started. */
+  const swipeFrom = useRef<number | null>(null);
+
+  /** Draws the pages and the dock's highlight for a position. */
+  const draw = useCallback((p: number) => {
+    const resting = motion.current === null && swipeFrom.current === null && tabDrag.current?.moved !== true;
+    paneRefs.current.forEach((pane, i) => {
+      if (!pane) return;
+      // At rest the showing page has no transform, so `fixed` things inside it sit on the screen.
+      pane.style.transform = resting && i === Math.round(p) ? "none" : `translate3d(${(i - p) * 100}%, 0, 0)`;
+      // Pages more than a page away can't be seen.
+      pane.style.visibility = Math.abs(i - p) < 1 ? "visible" : "hidden";
+    });
+
+    const blob = indicatorRef.current;
+    const group = tabsRef.current;
+    if (!blob || !group) return;
+    const w = (group.clientWidth - 8) / TABS.length;
+    let left: number;
+    let right: number;
+    if (p <= 0 || p >= last) {
+      // Pulled past the first or last tab: the drop presses against the end and flattens.
+      const over = p <= 0 ? -p : p - last;
+      const squeeze = Math.min(0.3, over * 0.6);
+      const anchor = p <= 0 ? 0 : last;
+      left = anchor + (p <= 0 ? 0 : squeeze);
+      right = anchor + 1 - (p <= 0 ? squeeze : 0);
+    } else {
+      // Between two tabs: the edge ahead leads, the edge behind lags, most of all half-way.
+      const i0 = Math.floor(p);
+      const f = p - i0;
+      const pull = 0.9 * f * (1 - f);
+      left = i0 + f - pull;
+      right = i0 + f + 1 + pull;
+    }
+    const stretch = right - left - 1;
+    blob.style.width = `${(right - left) * w}px`;
+    blob.style.transform = `translate3d(${left * w}px, 0, 0) scaleY(${1 - Math.abs(stretch) * 0.28})`;
+  }, [last]);
+
+  /** A little wobble as the drop settles on a tab. */
+  const wobble = () => {
+    const blob = indicatorRef.current;
+    if (!blob || reducedMotion() || typeof blob.animate !== "function") return;
+    blob.animate(
+      [{ scale: "1 1" }, { scale: "1.08 0.9" }, { scale: "0.97 1.04" }, { scale: "1.01 0.99" }, { scale: "1 1" }],
+      { duration: 460, easing: "ease-out" }
+    );
+  };
+
+  /** Moves to a tab from wherever things are now; `ms` shorter after a fast throw. */
+  const glideTo = useCallback(
+    (target: number, ms?: number) => {
+      if (motion.current?.target === target) return;
+      if (motion.current) cancelAnimationFrame(motion.current.raf);
+      const from = pos.current;
+      if (reducedMotion() || Math.abs(from - target) < 0.001) {
+        motion.current = null;
+        pos.current = target;
+        draw(target);
+        return;
+      }
+      const duration = ms ?? Math.min(520, 340 + 90 * Math.abs(target - from));
+      const t0 = performance.now();
+      // Matches SETTLE_EASE: quick to answer, soft to land.
+      const ease = (t: number) => 1 - Math.pow(1 - t, 4);
+      const step = (now: number) => {
+        const t = Math.min(1, (now - t0) / duration);
+        pos.current = from + (target - from) * ease(t);
+        if (t < 1) {
+          motion.current = { raf: requestAnimationFrame(step), target };
+          draw(pos.current);
+        } else {
+          motion.current = null;
+          pos.current = target;
+          draw(target);
+          wobble();
+        }
+      };
+      motion.current = { raf: requestAnimationFrame(step), target };
+    },
+    [draw]
+  );
 
   useLayoutEffect(() => {
-    void settle(indicatorRef.current, { transform: `translateX(${tabIndex * 100}%)` });
-  }, [tabIndex]);
+    if (swipeFrom.current !== null || tabDrag.current?.moved) return;
+    glideTo(tabIndex);
+  }, [tabIndex, glideTo]);
 
-  const chooseTab = (id: Tab | "inbox") => {
-    if (id === "inbox") onOpenInbox();
+  // First frame in place, and again whenever the dock changes width (rotation, split screen).
+  useLayoutEffect(() => {
+    draw(pos.current);
+    const group = tabsRef.current;
+    if (!group || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => draw(pos.current));
+    ro.observe(group);
+    return () => ro.disconnect();
+  }, [draw]);
+  useEffect(() => () => {
+    if (motion.current) cancelAnimationFrame(motion.current.raf);
+  }, []);
+
+  useEffect(() => {
+    if (inboxTabRequest) setTab("inbox");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inboxTabRequest]);
+
+  const chooseTab = (id: Tab) => {
     // Notes again from Notes goes back to the top of the shelf.
-    else if (id === "notes" && tab === "notes") popTo(0);
+    if (id === "notes" && tab === "notes") popTo(0);
     else setTab(id);
   };
 
-  /** The highlight under the tabs slides along with a finger dragged across them, like a bead on a wire. */
+  /** A finger pulling past the first or last tab meets resistance. */
+  const resist = (p: number) => (p < 0 ? p * 0.3 : p > last ? last + (p - last) * 0.3 : p);
+
+  usePagerSwipe(mainRef, {
+    enabled: !drag && !searchFocused && !query.trim(),
+    // On a folder page of Notes a rightwards swipe goes back a page (PageStack), not to Home.
+    allow: (dx) => !(dx > 0 && tab === "notes" && levels.length > 1),
+    blocked: () => !!drag,
+    onStart: () => {
+      if (motion.current) cancelAnimationFrame(motion.current.raf);
+      motion.current = null;
+      swipeFrom.current = pos.current;
+    },
+    onMove: (dx) => {
+      const from = swipeFrom.current ?? tabIndex;
+      const width = mainRef.current?.offsetWidth || window.innerWidth;
+      pos.current = resist(from - dx / width);
+      draw(pos.current);
+    },
+    onEnd: (dx, v) => {
+      const from = Math.round(swipeFrom.current ?? tabIndex);
+      swipeFrom.current = null;
+      const width = mainRef.current?.offsetWidth || window.innerWidth;
+      const dir = dx < 0 ? 1 : -1;
+      const next = Math.max(0, Math.min(last, from + dir));
+      const commit = next !== from && shouldCommit(Math.abs(dx), width, v * -dir);
+      const target = commit ? next : from;
+      const remaining = Math.abs(target - pos.current) * width;
+      const speed = Math.abs(v);
+      glideTo(target, speed > 0.2 ? Math.max(220, Math.min(420, remaining / speed + 120)) : undefined);
+      if (target !== tabIndex) setTab(TABS[target]);
+    },
+  });
+
+  /** The highlight slides along with a finger dragged across the tabs, and the pages with it. */
   const tabPointer = {
     onPointerDown: (e: ReactPointerEvent) => {
       tabDrag.current = { id: e.pointerId, x0: e.clientX, moved: false };
@@ -1623,29 +1775,27 @@ export const MobileShell: FC<MobileShellProps> = ({
       if (!d.moved) {
         d.moved = true;
         group.setPointerCapture(e.pointerId);
+        if (motion.current) cancelAnimationFrame(motion.current.raf);
+        motion.current = null;
       }
       const rect = group.getBoundingClientRect();
-      const w = (rect.width - 8) / dockItems.length;
-      const x = Math.max(0, Math.min(rect.width - 8 - w, e.clientX - rect.left - 4 - w / 2));
-      place(indicatorRef.current, { transform: `translateX(${x}px)` });
+      const w = (rect.width - 8) / TABS.length;
+      pos.current = Math.max(0, Math.min(last, (e.clientX - rect.left - 4 - w / 2) / w));
+      draw(pos.current);
     },
     onPointerUp: (e: ReactPointerEvent) => {
       const d = tabDrag.current;
       tabDrag.current = null;
-      const group = tabsRef.current;
-      if (!d || !d.moved || !group) return;
-      const rect = group.getBoundingClientRect();
-      const i = Math.max(0, Math.min(dockItems.length - 1, Math.floor(((e.clientX - rect.left) / rect.width) * dockItems.length)));
-      const id = dockItems[i].id;
-      // The inbox opens over everything, so the highlight returns to the tab underneath.
-      const rest = id === "inbox" ? tabIndex : i;
-      void settle(indicatorRef.current, { transform: `translateX(${rest * 100}%)` });
+      if (!d || !d.moved) return;
+      const target = Math.round(pos.current);
+      glideTo(target);
       // The pointer was captured, so no click follows: act here.
-      if (id !== tab) chooseTab(id);
+      if (TABS[target] !== tab) chooseTab(TABS[target]);
+      e.preventDefault();
     },
     onPointerCancel: () => {
       tabDrag.current = null;
-      void settle(indicatorRef.current, { transform: `translateX(${tabIndex * 100}%)` });
+      glideTo(tabIndex);
     },
   };
 
@@ -1660,11 +1810,11 @@ export const MobileShell: FC<MobileShellProps> = ({
           <span
             ref={indicatorRef}
             aria-hidden
-            className="absolute top-1 bottom-1 left-1 rounded-[16px] bg-rule-2"
-            style={{ width: `calc((100% - 8px) / ${dockItems.length})`, transform: `translateX(${tabIndex * 100}%)` }}
+            className="absolute top-1 bottom-1 left-1 rounded-[16px] bg-rule-2 will-change-transform"
+            style={{ transformOrigin: "50% 50%" }}
           />
           {dockItems.map((t, i) => {
-            const active = t.id !== "inbox" && i === tabIndex;
+            const active = i === tabIndex;
             return (
               <button
                 key={t.id}
@@ -1729,9 +1879,20 @@ export const MobileShell: FC<MobileShellProps> = ({
     <div className="m-shell relative flex flex-col h-app w-screen overflow-hidden bg-page text-ink select-none">
       {/* The page underneath: moves aside when a note or the settings slide over it. */}
       <div ref={pageRef} className="flex-1 min-h-0 flex flex-col">
-        <main className="flex-1 min-h-0 relative flex flex-col">
-          {tab === "dashboard" && dashboardTab}
-          {tab === "notes" && notesTab}
+        <main ref={mainRef} className="flex-1 min-h-0 relative overflow-hidden">
+          {[dashboardTab, notesTab, inboxPage].map((content, i) => (
+            <div
+              key={TABS[i]}
+              ref={(node) => {
+                paneRefs.current[i] = node;
+              }}
+              className="absolute inset-0 flex flex-col bg-page"
+              aria-hidden={i !== tabIndex || undefined}
+              inert={i !== tabIndex || undefined}
+            >
+              {content}
+            </div>
+          ))}
         </main>
         {/* While typing a search the keyboard needs the room. */}
         {!searchFocused && dock}

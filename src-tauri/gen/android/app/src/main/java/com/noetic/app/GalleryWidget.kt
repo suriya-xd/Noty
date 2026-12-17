@@ -12,7 +12,7 @@ import android.widget.RemoteViewsService
 /**
  * Home screen widget: the open workspace's pinned notes, canvases and folders, as a list that
  * resizes. A tap opens the item in the app (MainActivity.OPEN_ITEM); the title opens the app and
- * the pen opens the rough note box.
+ * the floating pen bubble (bottom right) opens the rough note box.
  */
 class GalleryWidget : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -98,6 +98,16 @@ class GalleryWidgetService : RemoteViewsService() {
           "folder" -> R.drawable.noetic_ic_folder
           "canvas" -> R.drawable.noetic_ic_canvas
           else -> R.drawable.noetic_ic_note
+        }
+      )
+      // The icon sits on a faint tile of its own colour, as in the app.
+      views.setInt(
+        R.id.noetic_item_icon,
+        "setBackgroundResource",
+        when (item.kind) {
+          "folder" -> R.drawable.noetic_tile_folder
+          "canvas" -> R.drawable.noetic_tile_canvas
+          else -> R.drawable.noetic_tile_note
         }
       )
       views.setOnClickFillInIntent(

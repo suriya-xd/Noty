@@ -28,6 +28,6 @@
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.InputMethod</item>
         <item name="android:colorAccent">#38BDF8</item>
-        <item name="android:textColorPrimary">#F0F6FC</item>
+        <item name="android:textColorPrimary">#F6F7F8</item>
     </style>
 </resources>

@@ -21,13 +21,37 @@
 }
 
 /*
- * Night paper: the phone layout's palette. Dark, but warm like a notebook read under a desk lamp:
- * pages are brown-black rather than blue-black, text is the colour of old paper, and the accent is
- * blue-black fountain-pen ink. Contrast stays high for text and low for chrome, so the eyes rest
- * on the writing. Tailwind's named colours used across the app (sky for the accent, amber for
- * folders, purple for canvases) are re-tinted here too, so they sit in the same light.
+ * The phone layout's chrome: a neutral graphite with no colour cast, and Tailwind's own saturated
+ * accents (sky, amber, purple, emerald, red) left as they are, so icons and status colours stay vivid.
  */
 html.m-theme {
+  --color-page: #101113;
+  --color-leaf: #18191c;
+  --color-leaf-2: #1f2024;
+  --color-rule: #27292e;
+  --color-rule-2: #35383e;
+  --color-faint: #52565e;
+  --color-muted: #7d828b;
+  --color-soft: #a0a5ad;
+  --color-ink-2: #d1d4d9;
+  --color-ink: #e8eaed;
+  --color-ink-hi: #f6f7f8;
+  --color-on-accent: #04121d;
+
+  /* Easing for everything that settles after a finger lets go. */
+  --m-settle: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background-color: var(--color-page);
+}
+
+/*
+ * Night paper: the note page only (.m-paper wraps the note editor and the rough note box). Warm like
+ * a notebook read under a desk lamp, a blue light filter for reading and writing: the page is
+ * brown-black, text is the colour of old paper, and the accent is blue-black fountain-pen ink. The
+ * named colours are re-tinted inside the page too, so nothing in a note glares; the chrome around
+ * it keeps its true colours.
+ */
+html.m-theme .m-paper {
   --color-page: #15130f;
   --color-leaf: #1d1a15;
   --color-leaf-2: #24201a;
@@ -83,10 +107,8 @@ html.m-theme {
   --md-atom: #c7a77a;
   --md-title-weight: 700;
 
-  /* Easing for everything that settles after a finger lets go. */
-  --m-settle: cubic-bezier(0.22, 1, 0.36, 1);
-
   background-color: var(--color-page);
+  color: var(--color-ink);
 }
 
 @layer base {
@@ -247,14 +269,14 @@ html.m-theme .font-headline,
 }
 
 /*
- * Paper grain over the whole phone layout: a fixed, faint noise, so flat surfaces read as paper
- * rather than glass. It never moves and takes no touches.
+ * Paper grain over the note page: a faint noise, so the page reads as paper rather than glass. It
+ * never moves and takes no touches. Only the page gets it: over the chrome it greyed every colour.
  */
-html.m-theme body::after {
+html.m-theme .m-paper::after {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 90;
+  z-index: 1;
   pointer-events: none;
   opacity: 0.05;
   mix-blend-mode: soft-light;

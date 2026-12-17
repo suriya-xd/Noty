@@ -7,15 +7,15 @@
     android:background="@drawable/noetic_widget_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingEnd="14dp">
+    android:paddingStart="12dp"
+    android:paddingEnd="16dp">
 
     <ImageView
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:background="@drawable/noetic_pen_bg"
         android:contentDescription="@string/noetic_new_rough_note"
-        android:padding="9dp"
+        android:padding="11dp"
         android:src="@drawable/noetic_ic_pen" />
 
     <LinearLayout
@@ -30,8 +30,9 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
+            android:fontFamily="serif"
             android:text="@string/noetic_rough_widget_label"
-            android:textColor="#F0F6FC"
+            android:textColor="#F6F7F8"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -42,7 +43,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/noetic_rough_widget_hint"
-            android:textColor="#8B949E"
+            android:textColor="#A0A5AD"
             android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

@@ -109,10 +109,18 @@ export const RoughNotesScreen: FC<RoughNotesScreenProps> = ({
     if (!isMobile || !frameRef.current) return closeNow();
     void settle(frameRef.current, { transform: "translateY(100%)" }, 300).then(closeNow);
   }, [isMobile, closeNow]);
+  /**
+   * Shows the inbox again. On a phone the inbox is a tab of the app (InboxPage), right underneath,
+   * so this screen just goes; on a desktop it's a view of this dialog.
+   */
+  const toInbox = useCallback(() => {
+    if (isMobile) close();
+    else setView({ view: "inbox" });
+  }, [isMobile, close]);
   const back = useCallback(() => {
-    if (cameFromInbox) setView({ view: "inbox" });
+    if (cameFromInbox) toInbox();
     else close();
-  }, [cameFromInbox, close]);
+  }, [cameFromInbox, toInbox, close]);
 
   // Rises from the bottom edge when it opens.
   useLayoutEffect(() => {
@@ -195,10 +203,10 @@ export const RoughNotesScreen: FC<RoughNotesScreenProps> = ({
         isMobile={isMobile}
         runChange={runChange}
         onInboxChanged={onInboxChanged}
-        onBack={() => setView({ view: "inbox" })}
+        onBack={toInbox}
         onDone={() => {
           setCameFromInbox(true);
-          setView({ view: "inbox" });
+          toInbox();
         }}
         showToast={showToast}
         suggest={suggest}
@@ -271,7 +279,9 @@ const InboxView: FC<{
   onFile: (path: string) => void;
   onOpenNote: (path: string) => void;
   showToast: RoughNotesScreenProps["showToast"];
-}> = ({ notes, files, workspace, io, isMobile, runChange, onInboxChanged, onClose, onNew, onEdit, onFile, onOpenNote, showToast }) => {
+  /** Shown as a tab of the phone layout (InboxPage): a page header like Home's and Notes', no close. */
+  asTab?: boolean;
+}> = ({ notes, files, workspace, io, isMobile, runChange, onInboxChanged, onClose, onNew, onEdit, onFile, onOpenNote, showToast, asTab }) => {
   const pending = notes.filter((n) => n.status === "pending");
   const filed = notes.filter((n) => n.status === "filed");
   const existing = useMemo(() => new Set(files.filter((f) => !f.is_directory).map((f) => f.path)), [files]);
@@ -311,15 +321,32 @@ const InboxView: FC<{
     }
   };
 
+  const subtitle = `Rough notes in ${workspace || "this device"} · kept on this device only`;
+  const newButton = (
+    <button type="button" onClick={onNew} className={primary}>
+      <Plus className="w-4 h-4" />
+      Rough note
+    </button>
+  );
   return (
     <>
-      <Header title="Inbox" subtitle={`Rough notes in ${workspace || "this device"} · kept on this device only`} onBack={onClose} backIsClose isMobile={isMobile}>
-        <button type="button" onClick={onNew} className={primary}>
-          <Plus className="w-4 h-4" />
-          Rough note
-        </button>
-      </Header>
-      <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-6">
+      {asTab ? (
+        <header className="pt-safe shrink-0">
+          <div className="h-12" />
+          <div className="px-4 pb-3 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="font-headline text-[28px] leading-tight font-semibold text-ink-hi">Inbox</h1>
+              <p className="text-[13px] text-soft mt-0.5 line-clamp-2">{subtitle}</p>
+            </div>
+            <div className="shrink-0">{newButton}</div>
+          </div>
+        </header>
+      ) : (
+        <Header title="Inbox" subtitle={subtitle} onBack={onClose} backIsClose isMobile={isMobile}>
+          {newButton}
+        </Header>
+      )}
+      <div className={`flex-1 overflow-y-auto overscroll-contain space-y-6 ${asTab ? "px-4 pt-1 pb-8" : "p-4"}`}>
         <section>
           <h3 className="text-[12px] font-semibold uppercase tracking-wide text-soft mb-2">
             To file <span className="text-muted">({pending.length})</span>
@@ -404,6 +431,25 @@ const InboxView: FC<{
     </>
   );
 };
+
+/**
+ * The inbox as a tab of the phone layout (MobileShell's third tab): the dock stays below it and a
+ * swipe moves between it and the other tabs. Writing, editing and filing a rough note still open
+ * RoughNotesScreen over the app, and come back here.
+ */
+export const InboxPage: FC<{
+  notes: RoughNote[];
+  files: VaultEntry[];
+  workspace: string;
+  io: FilingIO;
+  runChange: RoughNotesScreenProps["runChange"];
+  onInboxChanged: () => Promise<void>;
+  onNew: () => void;
+  onEdit: (path: string) => void;
+  onFile: (path: string) => void;
+  onOpenNote: (path: string) => void;
+  showToast: RoughNotesScreenProps["showToast"];
+}> = (props) => <InboxView {...props} isMobile asTab onClose={() => {}} />;
 
 // ---------------------------------------------------------------------------
 // Capture: a blank page, saved as you type
@@ -504,16 +550,19 @@ const CaptureView: FC<{
           File
         </button>
       </Header>
-      <textarea
-        autoFocus
-        value={text}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Just type…"
-        spellCheck
-        autoCapitalize="sentences"
-        aria-label="Rough note"
-        className="flex-1 w-full resize-none bg-transparent outline-none px-5 py-4 text-[16px] leading-relaxed text-ink placeholder:text-faint select-text"
-      />
+      {/* The writing itself sits on the warm note page (m-paper, phone layout only). */}
+      <div className="m-paper relative flex-1 min-h-0 flex">
+        <textarea
+          autoFocus
+          value={text}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Just type…"
+          spellCheck
+          autoCapitalize="sentences"
+          aria-label="Rough note"
+          className="flex-1 w-full resize-none bg-transparent outline-none px-5 py-4 text-[16px] leading-relaxed text-ink placeholder:text-faint select-text"
+        />
+      </div>
       {isMobile && <div className="pb-safe shrink-0" />}
     </>
   );
