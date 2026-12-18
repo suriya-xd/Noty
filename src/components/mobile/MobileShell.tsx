@@ -1,20 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FC, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import {
-  AlertTriangle,
   ArrowDown,
-  ArrowDownToLine,
   ArrowLeft,
   ArrowLeftRight,
   ArrowUp,
   ArrowUpDown,
   BookOpen,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CloudOff,
   FilePlus,
   FileText,
   Folder,
@@ -37,7 +33,6 @@ import {
   Settings2,
   Trash2,
   Undo2,
-  UploadCloud,
   User,
   X,
   Pin,
@@ -50,8 +45,7 @@ import { assetFiles, withoutAssets } from "../../utils/assets";
 import { Editor, FORMAT_BUTTONS } from "../Editor";
 import type { EditorHandle, RenameHandler } from "../Editor";
 import { CanvasView } from "../canvas/LazyCanvasView";
-import { describeSync } from "../../utils/syncStatus";
-import type { SyncKind, SyncProblem } from "../../utils/syncStatus";
+import type { SyncProblem } from "../../utils/syncStatus";
 import { GitHubService } from "../../services/githubService";
 import { backlinksGraph } from "../../utils/wikilinks/backlinksGraph";
 import {
@@ -76,6 +70,7 @@ import { ConfirmSheet, Sheet, SheetAction, TextPromptSheet } from "./mobileUi";
 import { PageStack, PushedScreen, inSidewaysScroller, reducedMotion, shouldCommit, usePagerSwipe } from "./gestures";
 import type { StackPage } from "./gestures";
 import { goBack, pushBackEntry, useBackLayer, useBackNavigation } from "../../utils/backNavigation";
+import { summarizeSync, TONE, type SyncAction } from "../syncLook";
 import type { HistoryStatus } from "../editorHistory";
 
 /**
@@ -142,7 +137,7 @@ function releaseAll(trail: { current: (() => void)[] }) {
   releases.forEach((release) => release());
 }
 
-interface MobileShellProps {
+export interface MobileShellProps {
   vaultPath: string;
   files: VaultEntry[];
   status: RepoStatusPayload | null;
@@ -265,78 +260,6 @@ function spineColour(name: string): string {
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
   return SPINES[h % SPINES.length];
 }
-
-// ---------------------------------------------------------------------------
-// Sync state → what to tell the user and which single action to offer
-// ---------------------------------------------------------------------------
-type SyncTone = "ok" | "warn" | "info" | "ahead" | "off";
-type SyncAction = "sync" | "connect" | "conflicts";
-
-interface SyncSummary {
-  tone: SyncTone;
-  chip: string;
-  headline: string;
-  detail: string;
-  action: SyncAction;
-  actionLabel: string;
-  icon: LucideIcon;
-}
-
-const SYNC_LOOK: Record<SyncKind, { tone: SyncTone; icon: LucideIcon }> = {
-  synced: { tone: "ok", icon: CheckCircle2 },
-  waiting: { tone: "warn", icon: UploadCloud },
-  updates: { tone: "info", icon: ArrowDownToLine },
-  conflict: { tone: "warn", icon: AlertTriangle },
-  offline: { tone: "ahead", icon: CloudOff },
-  "sign-in": { tone: "warn", icon: AlertTriangle },
-  "signed-out": { tone: "off", icon: CloudOff },
-};
-
-function summarizeSync(status: RepoStatusPayload | null, problem: SyncProblem | null): SyncSummary {
-  const { kind, label, headline, detail } = describeSync(status, problem);
-  const needsSignIn = kind === "signed-out" || kind === "sign-in";
-  return {
-    ...SYNC_LOOK[kind],
-    chip: label,
-    headline,
-    detail,
-    action: needsSignIn ? "connect" : kind === "conflict" ? "conflicts" : "sync",
-    actionLabel: needsSignIn ? "Sign in" : kind === "conflict" ? "Choose versions" : "Sync now",
-  };
-}
-
-const TONE: Record<SyncTone, { text: string; dot: string; chip: string; iconWrap: string }> = {
-  ok: {
-    text: "text-emerald-400",
-    dot: "bg-emerald-400",
-    chip: "bg-emerald-500/10 border-emerald-500/25 text-emerald-300",
-    iconWrap: "bg-emerald-500/10 text-emerald-400",
-  },
-  warn: {
-    text: "text-amber-400",
-    dot: "bg-amber-400",
-    chip: "bg-amber-500/10 border-amber-500/25 text-amber-300",
-    iconWrap: "bg-amber-500/10 text-amber-400",
-  },
-  info: {
-    text: "text-sky-400",
-    dot: "bg-sky-400",
-    chip: "bg-sky-500/10 border-sky-500/25 text-sky-300",
-    iconWrap: "bg-sky-500/10 text-sky-400",
-  },
-  ahead: {
-    text: "text-purple-300",
-    dot: "bg-purple-400",
-    chip: "bg-purple-500/10 border-purple-500/25 text-purple-300",
-    iconWrap: "bg-purple-500/10 text-purple-300",
-  },
-  off: {
-    text: "text-soft",
-    dot: "bg-muted",
-    chip: "bg-rule border-rule-2 text-ink-2",
-    iconWrap: "bg-rule text-soft",
-  },
-};
 
 // ---------------------------------------------------------------------------
 // Small presentational pieces
