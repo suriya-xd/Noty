@@ -680,3 +680,48 @@ html.m-theme .m-pop-in {
     height: 32px;
   }
 }
+
+/*
+ * Tablet (html.t-theme, chosen in utils/layoutMode.ts). Touch first: every control answers a press
+ * (a 1px sink and a slight shrink, 90ms; colours step in 150ms, out 120ms), panels open in 200ms
+ * and close in 120ms on one ease-out. Under reduced motion only colours and opacity change.
+ */
+html.t-theme {
+  background-color: var(--color-page);
+  --t-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.t-press {
+  transition: background-color 150ms var(--t-ease), color 150ms var(--t-ease), border-color 150ms var(--t-ease),
+    transform 90ms var(--t-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.t-press:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+.t-fade {
+  transition: opacity 200ms var(--t-ease);
+}
+.t-drawer {
+  transition: transform 200ms var(--t-ease);
+}
+.t-drawer.-translate-x-full {
+  transition-duration: 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-press:active:not(:disabled) {
+    transform: none;
+  }
+  .t-drawer {
+    transition: none;
+  }
+}
+
+/* The note page: the desktop's serif column, a little larger for reading at arm's length, centred. */
+html.t-theme .m-paper .cm-editor .cm-content {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 44px 48px 200px 60px !important;
+  font-size: 18.5px;
+  line-height: 1.75 !important;
+  background-position: 36px 0;
+}

@@ -10,15 +10,17 @@ Source of truth: `src/index.css` (tokens and rules), `src/fonts.css` (bundled fo
 
 ## 1. How the theme is applied
 
-`App.tsx` decides whether the phone layout is wanted (`phoneLayoutWanted()`):
+`App.tsx` picks one of three layouts with `pickLayout()` (`src/utils/layoutMode.ts`), in this order:
 
-- the window is narrower than 768px, or
-- the device has a coarse pointer (touch) and its screen's short side is under 500px (a phone in
-  either orientation).
+- **tablet**: a coarse pointer (touch), a screen whose short side is at least 600px, and a window
+  at least 600px wide;
+- **phone**: the window is narrower than 768px, or a coarse pointer and a screen short side under
+  500px (a phone in either orientation);
+- **desktop**: everything else.
 
-When it is, `App.tsx` adds the class `m-theme` to `<html>`. `m-theme` no longer changes colours:
+For the phone, `App.tsx` adds the class `m-theme` to `<html>`. `m-theme` no longer changes colours:
 it switches the phone-only rules (sheets, serif editor padding, touch sizes, the longer popover
-drop). `<meta name="theme-color">` is `#101113` on both, so the system bars match the chrome.
+drop). For the tablet it adds `t-theme` (section 8). `<meta name="theme-color">` is `#101113` on all, so the system bars match the chrome.
 
 The theme works in two layers:
 
@@ -216,14 +218,41 @@ installed. Don't bring them back.)
 - Canvas on phones: the floating title bar is hidden, the add-toolbar becomes a 44px icon bar along
   the bottom, and the zoom controls sit above it.
 
-## 8. Android widgets and native surfaces
+## 8. Tablet layout
+
+`TabletShell` (`src/components/tablet/`) is touch-first and wide. It has the same tokens, paper and
+accent meanings as the phone and the desktop, and only its layout and sizes are its own.
+
+- **Wide (window at least 1000px, `WIDE_PX`)**: navigation (272px, `page`), list (340px, `leaf`) and
+  the page side by side. The focus toggle in the page header folds navigation and list into a 64px
+  rail of icons (`noetic.tablet.focus` in localStorage).
+- **Narrow (portrait)**: the page alone. Navigation (248px) and list (324px) slide in together as a
+  drawer from the menu button or a swipe in from the left edge. Opening a note closes it, Back
+  closes it, and it starts open when nothing is open.
+- **Navigation** holds the workspace, Home (recently edited), All notes, Inbox (count), Pinned,
+  the top folders, the sync chip, Settings and the one primary button, **Rough note**. The page
+  header shows the sync chip only when the navigation is out of sight.
+- **Rows** are at least 56px tall, with the item's colour icon, its folder under the name on Home,
+  a sync dot (amber: not uploaded, orange: conflict) and the time since the last edit. Every row
+  has a visible `⋯`, and a long press opens the same menu (pin, rename, delete).
+- **The page**: the formatting bar sits under the header (44px buttons, centred, scrolls sideways
+  when narrow). The note is on night paper in a centred 760px column at 18.5px Literata
+  (`html.t-theme .m-paper`).
+- **Press and motion** (`.t-press`, `.t-fade`, `.t-drawer` in `index.css`): on press a control
+  sinks 1px and scales to .985 over 90ms. Colours step in over 150ms. The drawer opens in 200ms and
+  closes in 120ms, on `cubic-bezier(0.2, 0.8, 0.2, 1)`. Under reduced motion only colours and
+  opacity change.
+- Sheets (rename, new note, delete, item menu) are the phone's, which cap at `max-w-xl` and centre.
+  Sign-in, choosing versions and rough notes use the desktop dialogs.
+
+## 9. Android widgets and native surfaces
 
 Native Android surfaces match the chrome. The quick-capture dialog style `NoeticQuickCapture`
 (`src-tauri/gen/android/app/src/main/res/values/`) uses accent `#38BDF8` (sky-400) and primary
 text `#F6F7F8` (`ink-hi`). When you change the chrome palette, check the widget layouts and
 drawables under `res/` as well.
 
-## 9. Checklist for new UI (desktop or phone)
+## 10. Checklist for new UI (desktop, tablet or phone)
 
 1. Use token utilities (`bg-page`, `bg-leaf`, `text-ink`, `text-soft`, `border-rule`), not hex.
 2. Pick accent hues by meaning (section 2), and don't introduce new ones.
