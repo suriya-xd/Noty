@@ -64,6 +64,7 @@ const InboxPage = lazy(() =>
 /** Narrow windows, and phones in either orientation (a touch screen whose short side is under 500px). */
 
 const MobileShell = lazy(() => import("./components/mobile/MobileShell").then((m) => ({ default: m.MobileShell })));
+const TabletShell = lazy(() => import("./components/tablet/TabletShell").then((m) => ({ default: m.TabletShell })));
 const MobileConflictView = lazy(() =>
   import("./components/mobile/MobileConflictView").then((m) => ({ default: m.MobileConflictView }))
 );
@@ -311,7 +312,7 @@ export default function App() {
   );
 
   const openInbox = () => {
-    if (isMobile) setInboxTabRequest((r) => ({ seq: (r?.seq ?? 0) + 1 }));
+    if (isMobile || isTablet) setInboxTabRequest((r) => ({ seq: (r?.seq ?? 0) + 1 }));
     else setRoughRequest({ view: "inbox" });
   };
   const openInboxRef = useRef(openInbox);
@@ -952,6 +953,51 @@ export default function App() {
   const workspaceOpened = useOpenedOnce(isWorkspaceOpen);
   const previewOpened = useOpenedOnce(!!previewImage);
 
+  const inboxPage = (
+    <Suspense fallback={null}>
+      <InboxPage
+        notes={roughNotes}
+        files={notesOnly}
+        workspace={roughWorkspace}
+        io={roughIO}
+        runChange={(change) => withNotesOnDisk(true, change)}
+        onInboxChanged={refreshRoughNotes}
+        onNew={() => setRoughRequest({ view: "capture" })}
+        onEdit={(path) => setRoughRequest({ view: "capture", path })}
+        onFile={(path) => setRoughRequest({ view: "file", path })}
+        onOpenNote={(path) => void handleSelectFile(path)}
+        showToast={showToast}
+      />
+    </Suspense>
+  );
+  // Sign-in and choosing versions in dialogs: the desktop's, used by the tablet too.
+  const desktopDialogs = (
+    <>
+      {/* Visual 3-Way Conflict Resolver Modal */}
+      {conflictsOpened ? (
+        <Suspense fallback={null}>
+          <ConflictResolverModal
+            conflicts={conflictedFiles}
+            isOpen={isConflictModalOpen}
+            onClose={() => setIsConflictModalOpen(false)}
+            onApplyResolutions={handleApplyResolutions}
+          />
+        </Suspense>
+      ) : null}
+
+      {/* Sign-in (desktop) */}
+      {onboardingOpened ? (
+        <Suspense fallback={null}>
+          <OnboardingModal
+            isOpen={isOnboardingOpen}
+            onAuthenticated={handleSignedIn}
+            onCancel={() => setIsOnboardingOpen(false)}
+          />
+        </Suspense>
+      ) : null}
+    </>
+  );
+
   return (
     <div className="flex flex-col h-app w-screen overflow-hidden bg-page text-white select-none">
       <Suspense fallback={null}>
@@ -982,23 +1028,7 @@ export default function App() {
               onOpenAssets={() => setIsAssetsOpen(true)}
               onNewRoughNote={() => setRoughRequest({ view: "capture" })}
               inboxTabRequest={inboxTabRequest}
-              inboxPage={
-                <Suspense fallback={null}>
-                  <InboxPage
-                    notes={roughNotes}
-                    files={notesOnly}
-                    workspace={roughWorkspace}
-                    io={roughIO}
-                    runChange={(change) => withNotesOnDisk(true, change)}
-                    onInboxChanged={refreshRoughNotes}
-                    onNew={() => setRoughRequest({ view: "capture" })}
-                    onEdit={(path) => setRoughRequest({ view: "capture", path })}
-                    onFile={(path) => setRoughRequest({ view: "file", path })}
-                    onOpenNote={(path) => void handleSelectFile(path)}
-                    showToast={showToast}
-                  />
-                </Suspense>
-              }
+              inboxPage={inboxPage}
               inboxCount={roughNotes.filter((n) => n.status === "pending").length}
               folderRequest={folderRequest}
               onSimulateState={handleSimulateState}
@@ -1031,6 +1061,43 @@ export default function App() {
                 />
               </Suspense>
             ) : null}
+          </>
+        ) : isTablet ? (
+          // ================= ANDROID TABLET LAYOUT =================
+          <>
+            <TabletShell
+              vaultPath={vaultPath}
+              files={files}
+              status={status}
+              activeFilePath={activeFilePath}
+              activeFileContent={activeFileContent}
+              editorVersion={editorVersion}
+              isLoading={isLoading || autoSyncing}
+              onSelectFile={handleSelectFile}
+              onDebouncedSave={handleDebouncedSave}
+              onCreateFile={handleCreateFile}
+              onCreateFolder={handleCreateFolder}
+              onDeleteFile={handleDeleteFile}
+              onRenameFile={handleRenameFile}
+              syncProblem={syncProblem}
+              onSync={() => void handleSyncNow()}
+              onOpenConflicts={handleOpenConflicts}
+              noteBanner={noteBanner}
+              onOpenWorkspaces={() => setIsWorkspaceOpen(true)}
+              onOpenOnboarding={() => setIsOnboardingOpen(true)}
+              onOpenAccountSettings={() => setIsAccountSettingsOpen(true)}
+              onOpenAssets={() => setIsAssetsOpen(true)}
+              onNewRoughNote={() => setRoughRequest({ view: "capture" })}
+              inboxTabRequest={inboxTabRequest}
+              inboxPage={inboxPage}
+              inboxCount={roughNotes.filter((n) => n.status === "pending").length}
+              folderRequest={folderRequest}
+              onRefreshFiles={async () => {
+                await refreshFiles(vaultPath);
+              }}
+              onPreviewImage={(src, alt, title) => setPreviewImage({ src, alt, title })}
+            />
+            {desktopDialogs}
           </>
         ) : (
           // ================= DESKTOP WORKSPACE LAYOUT =================
@@ -1140,28 +1207,7 @@ export default function App() {
               </main>
             </div>
 
-            {/* Visual 3-Way Conflict Resolver Modal */}
-            {conflictsOpened ? (
-              <Suspense fallback={null}>
-                <ConflictResolverModal
-                  conflicts={conflictedFiles}
-                  isOpen={isConflictModalOpen}
-                  onClose={() => setIsConflictModalOpen(false)}
-                  onApplyResolutions={handleApplyResolutions}
-                />
-              </Suspense>
-            ) : null}
-
-            {/* Sign-in (desktop) */}
-            {onboardingOpened ? (
-              <Suspense fallback={null}>
-                <OnboardingModal
-                  isOpen={isOnboardingOpen}
-                  onAuthenticated={handleSignedIn}
-                  onCancel={() => setIsOnboardingOpen(false)}
-                />
-              </Suspense>
-            ) : null}
+            {desktopDialogs}
           </>
         )}
 
