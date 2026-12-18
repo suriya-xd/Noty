@@ -7,27 +7,28 @@ import { summarizeSync } from "../syncLook";
 import { isPinned, recordOpened, togglePin } from "../../utils/quickAccess";
 import { isAssetPath } from "../../utils/assets";
 import { useBackLayer, useBackNavigation } from "../../utils/backNavigation";
-import { listFolder, topFolders, type ListItem, type Section } from "./tabletModel";
+import { countInside, listFolder, topFolders, type ListItem, type Section } from "./tabletModel";
+import { TabletDesk } from "./TabletDesk";
 import { TabletList } from "./TabletList";
 import { TabletNav, TabletRail } from "./TabletNav";
 import { TabletPage } from "./TabletPage";
-import { baseName, displayName, isCanvasPath, parentPath, useWindowWidth, WIDE_PX } from "./tabletUi";
+import { baseName, displayName, parentPath, useWindowWidth, WIDE_PX } from "./tabletUi";
 
 export type TabletShellProps = Omit<MobileShellProps, "onSimulateState">;
 
 const FOCUS_KEY = "noetic.tablet.focus";
-const EDGE_PX = 24;
-const OPEN_DRAG_PX = 48;
 const RECENT_COUNT = 15;
 
 type Prompt =
   | { kind: "new-note" | "new-folder"; folder: string }
   | { kind: "rename"; item: ListItem };
 
+const norm = (p: string) => p.replace(/\\/g, "/");
+
 /**
- * The tablet layout. Wide (landscape): navigation, list and page side by side, with a focus mode
- * that folds the first two into a rail. Narrow (portrait): the page alone, navigation and list in
- * a drawer from the left edge.
+ * The tablet layout, a writing desk. Wide (landscape): the shelf (workspace, pins, notebooks), the
+ * index of the chosen place and the page side by side; focus mode folds the first two into a rail.
+ * Narrow (portrait): the page alone, shelf and index in a drawer from the menu button.
  */
 export const TabletShell: FC<TabletShellProps> = (props) => {
   const {
@@ -52,10 +53,11 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
 
   const width = useWindowWidth();
   const wide = width >= WIDE_PX;
+  const drawerMode = !wide;
   const [section, setSection] = useState<Section>("home");
   const [folderAsked, setFolderAsked] = useState("");
   const [focus, setFocus] = useState(() => localStorage.getItem(FOCUS_KEY) === "1");
-  const [drawerOpen, setDrawerOpen] = useState(() => !activeFilePath);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<ListItem | null>(null);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [deleting, setDeleting] = useState<ListItem | null>(null);
@@ -63,13 +65,18 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
   useEffect(() => localStorage.setItem(FOCUS_KEY, focus ? "1" : "0"), [focus]);
 
   const { folder, items } = useMemo(() => listFolder(files, folderAsked), [files, folderAsked]);
-  const folders = useMemo(() => topFolders(files), [files]);
+  const totals = useMemo(() => countInside(files, ""), [files]);
+  const notesIn = useCallback((path: string) => countInside(files, path).notes, [files]);
+  const notebooks = useMemo(
+    () => topFolders(files).map((f) => ({ ...f, notes: countInside(files, f.path).notes })),
+    [files]
+  );
   const existing = useMemo(() => {
     const m = new Map<string, boolean>();
-    for (const f of files) m.set(f.path.replace(/\\/g, "/"), f.is_directory);
+    for (const f of files) m.set(norm(f.path), f.is_directory);
     // Folders implied only by their files.
     for (const f of files) {
-      let p = parentPath(f.path.replace(/\\/g, "/"));
+      let p = parentPath(norm(f.path));
       while (p && !m.has(p)) {
         m.set(p, true);
         p = parentPath(p);
@@ -77,31 +84,38 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
     }
     return m;
   }, [files]);
-  const modified = useMemo(() => new Map(files.map((f) => [f.path.replace(/\\/g, "/"), f.modified_ms])), [files]);
-  const recent = useMemo(
+  const modified = useMemo(() => new Map(files.map((f) => [norm(f.path), f.modified_ms])), [files]);
+  const recentFiles = useMemo(
     () =>
       files
         .filter((f) => !f.is_directory && !isAssetPath(f.path))
         .sort((a, b) => b.modified_ms - a.modified_ms)
-        .slice(0, RECENT_COUNT)
-        .map((f) => {
-          const path = f.path.replace(/\\/g, "/");
-          return { path, name: baseName(path), isDirectory: false };
-        }),
+        .slice(0, RECENT_COUNT),
     [files]
   );
+  const recent = useMemo(
+    () => recentFiles.map((f) => ({ path: norm(f.path), name: baseName(norm(f.path)), isDirectory: false })),
+    [recentFiles]
+  );
+  const latest = recent[0] ? { ...recent[0], modified: recentFiles[0].modified_ms } : null;
   const sync = summarizeSync(status, syncProblem);
 
-  const drawerMode = !wide;
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   useBackLayer(drawerMode && drawerOpen, closeDrawer);
 
-  const openFolder = useCallback((path: string) => {
-    setSection("notes");
-    setFolderAsked(path);
-    if (path) recordOpened(path, true);
-    setFocus(false);
-  }, []);
+  // Focus mode belongs to the wide layout: browsing from the portrait drawer leaves it as it was.
+  const leaveFocus = useCallback(() => {
+    if (wide) setFocus(false);
+  }, [wide]);
+  const openFolder = useCallback(
+    (path: string) => {
+      setSection("notes");
+      setFolderAsked(path);
+      if (path) recordOpened(path, true);
+      leaveFocus();
+    },
+    [leaveFocus]
+  );
   const openFile = useCallback(
     (path: string) => {
       onSelectFile(path);
@@ -112,7 +126,12 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
   const chooseSection = (s: Section) => {
     setSection(s);
     if (s === "notes") setFolderAsked("");
-    setFocus(false);
+    leaveFocus();
+  };
+  /** From the page or the desk: show a place, in the drawer when the index lives there. */
+  const showInIndex = (show: () => void) => {
+    show();
+    if (drawerMode) setDrawerOpen(true);
   };
 
   // Whatever opened a note (a row, a link in another note, a widget), the page is what's wanted.
@@ -120,18 +139,23 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
     if (activeFilePath) setDrawerOpen(false);
   }, [activeFilePath]);
 
-  // A tap on a folder in the home screen widget; a text shared into the inbox.
+  // A tap on a folder in the home screen widget; a text shared into the inbox. Each request is
+  // handled once (by its seq). One already waiting when the shell mounts is acted on: a widget tap
+  // that starts the app arrives before this lazily loaded shell does (as on the phone).
+  const handled = useRef({ folder: -1, inbox: -1 });
   useEffect(() => {
-    if (!folderRequest) return;
+    if (!folderRequest || folderRequest.seq === handled.current.folder) return;
+    handled.current.folder = folderRequest.seq;
     openFolder(folderRequest.path);
-    setDrawerOpen(true);
-  }, [folderRequest, openFolder]);
+    if (drawerMode) setDrawerOpen(true);
+  }, [folderRequest, openFolder, drawerMode]);
   useEffect(() => {
-    if (!inboxTabRequest) return;
+    if (!inboxTabRequest || inboxTabRequest.seq === handled.current.inbox) return;
+    handled.current.inbox = inboxTabRequest.seq;
     setSection("inbox");
-    setFocus(false);
-    setDrawerOpen(true);
-  }, [inboxTabRequest]);
+    leaveFocus();
+    if (drawerMode) setDrawerOpen(true);
+  }, [inboxTabRequest, leaveFocus, drawerMode]);
 
   const syncAction = () => {
     if (sync.action === "connect") onOpenOnboarding();
@@ -139,15 +163,13 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
     else onSync();
   };
 
-  // Swiping in from the left edge opens the drawer.
-  const edgeStart = useRef<{ x: number; id: number } | null>(null);
-
   const submitPrompt = (raw: string) => {
     const name = raw.trim().replace(/[\\/]/g, "-");
     if (!prompt || !name) return setPrompt(null);
     if (prompt.kind === "rename") {
       const { item } = prompt;
-      const ext = item.isDirectory ? "" : isCanvasPath(item.path) ? ".canvas" : ".md";
+      // Keep the file's own extension (.md, .canvas or anything else); folders have none.
+      const ext = item.isDirectory ? "" : (item.name.match(/\.[^./]+$/)?.[0] ?? ".md");
       const dir = parentPath(item.path);
       const next = `${dir ? `${dir}/` : ""}${name.endsWith(ext) ? name : name + ext}`;
       if (next !== item.path) void onRenameFile(item.path, next);
@@ -162,13 +184,14 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
   const activeItem: ListItem | null = activeFilePath
     ? { path: activeFilePath, name: baseName(activeFilePath), isDirectory: false }
     : null;
-  const newNoteHere = () => setPrompt({ kind: "new-note", folder: section === "notes" ? folder : "" });
+  const shelfHidden = drawerMode || focus;
 
   const nav = (
     <TabletNav
       section={section}
       folder={folder}
-      topFolders={folders}
+      notebooks={notebooks}
+      totals={totals}
       existing={existing}
       activeFilePath={activeFilePath}
       status={status}
@@ -191,6 +214,7 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
       items={items}
       recent={recent}
       modified={modified}
+      notesIn={notesIn}
       activeFilePath={activeFilePath}
       status={status}
       inboxPage={props.inboxPage}
@@ -199,6 +223,22 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
       onItemMenu={setMenuFor}
       onNewNote={() => setPrompt({ kind: "new-note", folder })}
       onNewFolder={() => setPrompt({ kind: "new-folder", folder })}
+    />
+  );
+  const desk = (
+    <TabletDesk
+      workspace={status?.branch ?? ""}
+      totalNotes={totals.notes}
+      inboxCount={inboxCount}
+      latest={latest}
+      notebooks={shelfHidden ? notebooks : null}
+      recent={shelfHidden ? recent.slice(1, 7).map((r) => ({ ...r, modified: modified.get(r.path) ?? 0 })) : null}
+      shelfHidden={shelfHidden}
+      onOpenFile={openFile}
+      onOpenFolder={(path) => showInIndex(() => openFolder(path))}
+      onOpenInbox={() => showInIndex(() => chooseSection("inbox"))}
+      onNewNote={() => setPrompt({ kind: "new-note", folder: section === "notes" ? folder : "" })}
+      onNewRoughNote={props.onNewRoughNote}
     />
   );
 
@@ -219,7 +259,7 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
         ) : (
           <>
             <div className="w-[272px] shrink-0 border-r border-rule">{nav}</div>
-            <div className="w-[340px] shrink-0 border-r border-rule">{list}</div>
+            <div className="w-[348px] shrink-0 border-r border-rule">{list}</div>
           </>
         ))}
 
@@ -235,18 +275,14 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
           isLoading={isLoading}
           drawerMode={drawerMode}
           focus={focus}
-          showSync={drawerMode || focus}
+          showSync={shelfHidden}
+          desk={desk}
           onOpenDrawer={() => setDrawerOpen(true)}
           onToggleFocus={() => setFocus((f) => !f)}
-          onOpenFolder={(path) => {
-            openFolder(path);
-            if (drawerMode) setDrawerOpen(true);
-          }}
+          onOpenFolder={(path) => showInIndex(() => openFolder(path))}
           onOpenFile={openFile}
           onNoteMenu={() => activeItem && setMenuFor(activeItem)}
           onSyncAction={syncAction}
-          onNewNote={newNoteHere}
-          onNewRoughNote={props.onNewRoughNote}
           onDebouncedSave={props.onDebouncedSave}
           onRenameFile={onRenameFile}
           onCreateFile={onCreateFile}
@@ -257,24 +293,6 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
 
       {drawerMode && (
         <>
-          {/* The left edge: a swipe from here pulls the drawer in. */}
-          {!drawerOpen && (
-            <div
-              aria-hidden
-              className="absolute left-0 top-0 bottom-0 z-30"
-              style={{ width: EDGE_PX, touchAction: "pan-y" }}
-              onPointerDown={(e) => (edgeStart.current = { x: e.clientX, id: e.pointerId })}
-              onPointerMove={(e) => {
-                const s = edgeStart.current;
-                if (s && s.id === e.pointerId && e.clientX - s.x > OPEN_DRAG_PX) {
-                  edgeStart.current = null;
-                  setDrawerOpen(true);
-                }
-              }}
-              onPointerUp={() => (edgeStart.current = null)}
-              onPointerCancel={() => (edgeStart.current = null)}
-            />
-          )}
           <div
             aria-hidden={!drawerOpen}
             onClick={closeDrawer}
@@ -283,14 +301,14 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
           <div
             role="dialog"
             aria-modal={drawerOpen}
-            aria-label="Notes"
+            aria-label="Shelf and index"
             inert={!drawerOpen}
-            className={`t-drawer absolute left-0 top-0 bottom-0 z-50 flex shadow-[16px_0_48px_rgba(0,0,0,0.45)] ${
-              drawerOpen ? "translate-x-0" : "-translate-x-full"
+            className={`t-drawer absolute left-0 top-0 bottom-0 z-50 flex ${
+              drawerOpen ? "translate-x-0 shadow-[16px_0_48px_rgba(0,0,0,0.45)]" : "-translate-x-full"
             }`}
           >
-            <div className="w-[248px] border-r border-rule pt-safe">{nav}</div>
-            <div className="w-[324px] border-r border-rule pt-safe">{list}</div>
+            <div className="w-[256px] border-r border-rule pt-safe">{nav}</div>
+            <div className="w-[332px] border-r border-rule pt-safe">{list}</div>
           </div>
         </>
       )}
@@ -307,7 +325,7 @@ export const TabletShell: FC<TabletShellProps> = (props) => {
             <SheetAction
               icon={isPinned(menuFor.path) ? PinOff : Pin}
               label={isPinned(menuFor.path) ? "Unpin" : "Pin"}
-              hint="Pinned items sit in the sidebar, on Home and in the widget"
+              hint="Pinned items sit on the shelf and in the widget"
               onClick={() => {
                 togglePin(menuFor.path, menuFor.isDirectory);
                 setMenuFor(null);

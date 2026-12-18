@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { crumbs, listFolder, topFolders } from "../src/components/tablet/tabletModel";
+import { countInside, crumbs, listFolder, topFolders } from "../src/components/tablet/tabletModel";
 import type { VaultEntry } from "../src/types/noetic";
 
 const e = (path: string, is_directory = false): VaultEntry => ({ path, name: path.split("/").pop()!, is_directory, size_bytes: 0, modified_ms: 0 });
@@ -25,4 +25,9 @@ assert.equal(listFolder(files, "Nope/Deep").folder, "", "falls back to the root"
 assert.deepEqual(crumbs("Work/Plans/Q1.md").map((c) => c.name), ["Work", "Plans", "Q1"]);
 assert.deepEqual(crumbs("Work/Plans/Q1.md").map((c) => c.path), ["Work", "Work/Plans", "Work/Plans/Q1.md"]);
 assert.deepEqual(crumbs("Board.canvas").map((c) => c.name), ["Board"]);
+// Notebook counts: everything below a folder, assets never counted.
+assert.deepEqual(countInside(files, "Work"), { notes: 3, canvases: 0, folders: 1 });
+assert.deepEqual(countInside(files, ""), { notes: 5, canvases: 1, folders: 3 }, "the whole workspace");
+assert.deepEqual(countInside(files, "Personal"), { notes: 1, canvases: 0, folders: 0 }, "a folder only implied by a file");
+assert.deepEqual(countInside(files, "Gone"), { notes: 0, canvases: 0, folders: 0 });
 console.log("tablet model: ok");

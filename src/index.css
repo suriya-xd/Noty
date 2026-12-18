@@ -701,8 +701,9 @@ html.t-theme {
 .t-fade {
   transition: opacity 200ms var(--t-ease);
 }
+/* Tailwind v4's translate-x-* set the CSS translate property, not transform. */
 .t-drawer {
-  transition: transform 200ms var(--t-ease);
+  transition: translate 200ms var(--t-ease), box-shadow 200ms var(--t-ease);
 }
 .t-drawer.-translate-x-full {
   transition-duration: 120ms;

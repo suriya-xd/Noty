@@ -1,16 +1,19 @@
 import type { FC, ReactNode } from "react";
-import { ChevronLeft, FilePlus, FolderPlus, MoreHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, FilePlus, FolderPlus, MoreHorizontal } from "lucide-react";
 import type { RepoStatusPayload } from "../../types/noetic";
+import { clothStyle } from "../spines";
 import type { ListItem, Section } from "./tabletModel";
-import { ago, baseName, displayName, fileMark, itemLook, parentPath } from "./tabletUi";
+import { agoLabel, baseName, displayName, fileMark, isCanvasPath, itemLook, parentPath, plural } from "./tabletUi";
 
 export interface TabletListProps {
   section: Section;
   folder: string;
   items: ListItem[];
-  /** Home: the notes edited most recently, newest first (pins live in the navigation). */
+  /** Home: the notes edited most recently, newest first (pins live on the shelf). */
   recent: ListItem[];
   modified: ReadonlyMap<string, number>;
+  /** How many notes are anywhere inside a folder, for the notebook rows. */
+  notesIn: (path: string) => number;
   activeFilePath: string | null;
   status: RepoStatusPayload | null;
   inboxPage: ReactNode;
@@ -21,65 +24,106 @@ export interface TabletListProps {
   onNewFolder: () => void;
 }
 
-const Row: FC<{
+/** The row's own menu button: always visible, never only on hover. */
+const MenuButton: FC<{ name: string; onClick: () => void }> = ({ name, onClick }) => (
+  <button
+    type="button"
+    aria-label={`More for ${name}`}
+    onClick={onClick}
+    className="t-press absolute right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-lg flex items-center justify-center text-faint hover:text-ink active:bg-rule-2"
+  >
+    <MoreHorizontal className="w-5 h-5" />
+  </button>
+);
+
+/** A long press on a touch screen arrives as a context menu: it opens the row's menu. */
+const longPress = (onMenu: () => void) => ({
+  onContextMenu: (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    onMenu();
+  },
+});
+
+const NotebookRow: FC<{ item: ListItem; notes: number; onOpen: () => void; onMenu: () => void }> = ({
+  item,
+  notes,
+  onOpen,
+  onMenu,
+}) => (
+  <li className="relative">
+    <button
+      type="button"
+      onClick={onOpen}
+      {...longPress(onMenu)}
+      className="t-press w-full h-14 pl-4 pr-14 flex items-center gap-3.5 text-left hover:bg-leaf-2/50 active:bg-leaf-2"
+    >
+      <span aria-hidden className="w-3 h-8 rounded-[3px] shrink-0 shadow-[0_1px_0_rgba(0,0,0,0.4)]" style={clothStyle(item.name)} />
+      <span className="flex-1 min-w-0 truncate text-[15px] font-medium text-ink">{item.name}</span>
+      <span className="text-xs text-muted tabular-nums">{plural(notes, "note")}</span>
+      <ChevronRight className="w-4 h-4 text-faint shrink-0" />
+    </button>
+    <MenuButton name={item.name} onClick={onMenu} />
+  </li>
+);
+
+const NoteRow: FC<{
   item: ListItem;
   selected: boolean;
   when: string;
+  where?: string;
   mark: "conflict" | "waiting" | null;
-  sub?: string;
   onOpen: () => void;
   onMenu: () => void;
-}> = ({ item, selected, when, mark, sub, onOpen, onMenu }) => {
-  const look = itemLook(item.path, item.isDirectory);
+}> = ({ item, selected, when, where, mark, onOpen, onMenu }) => {
+  const canvas = isCanvasPath(item.path);
+  const look = itemLook(item.path, false);
   return (
-    <li className="relative group">
+    <li className="relative">
       <button
         type="button"
         onClick={onOpen}
-        onContextMenu={(e) => {
-          // A long press on a touch screen arrives as a context menu.
-          e.preventDefault();
-          onMenu();
-        }}
+        {...longPress(onMenu)}
         aria-current={selected ? "page" : undefined}
-        className={`t-press w-full min-h-14 pl-3 pr-14 py-2 rounded-xl flex items-center gap-3 text-left ${
-          selected ? "bg-leaf-2" : "hover:bg-leaf-2/60 active:bg-rule"
+        className={`t-press relative w-full min-h-[64px] pl-4 pr-14 py-2.5 flex flex-col justify-center text-left ${
+          selected ? "bg-leaf-2" : "hover:bg-leaf-2/50 active:bg-leaf-2"
         }`}
       >
-        <look.icon className={`w-5 h-5 shrink-0 ${look.tint}`} />
-        <span className="flex-1 min-w-0">
-          <span className={`block truncate text-[15px] ${selected ? "text-ink-hi font-semibold" : "text-ink"}`}>
-            {item.isDirectory ? item.name : displayName(item.name)}
+        {selected && <span aria-hidden className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-sky-400" />}
+        <span className="flex items-center gap-2 min-w-0">
+          {canvas && <look.icon className={`w-4 h-4 shrink-0 ${look.tint}`} />}
+          <span className={`font-serif-page truncate text-[16.5px] leading-snug ${selected ? "text-ink-hi font-semibold" : "text-ink"}`}>
+            {displayName(item.name)}
           </span>
-          {sub && <span className="block truncate text-xs text-muted mt-0.5">{sub}</span>}
         </span>
-        {mark && (
-          <span
-            title={mark === "conflict" ? "Two versions to choose from" : "Not uploaded yet"}
-            className={`w-2 h-2 rounded-full shrink-0 ${mark === "conflict" ? "bg-orange-500" : "bg-amber-400"}`}
-          />
-        )}
-        <span className="text-xs text-muted tabular-nums shrink-0">{when}</span>
+        <span className="flex items-center gap-1.5 mt-1 text-xs text-muted min-w-0">
+          {mark && (
+            <span
+              title={mark === "conflict" ? "Two versions to choose from" : "Not uploaded yet"}
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${mark === "conflict" ? "bg-orange-500" : "bg-amber-400"}`}
+            />
+          )}
+          <span className="tabular-nums shrink-0">{when}</span>
+          {where && (
+            <>
+              <span aria-hidden className="text-faint">·</span>
+              <span className="truncate">{where}</span>
+            </>
+          )}
+        </span>
       </button>
-      <button
-        type="button"
-        aria-label={`More for ${item.name}`}
-        onClick={onMenu}
-        className="t-press absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-xl flex items-center justify-center text-muted hover:text-ink active:bg-rule-2"
-      >
-        <MoreHorizontal className="w-5 h-5" />
-      </button>
+      <MenuButton name={displayName(item.name)} onClick={onMenu} />
     </li>
   );
 };
 
-/** The second pane: what's in the chosen place, newest edits marked, every row with its own menu. */
+/** The second pane, the index: what's in the chosen place, ruled like a notebook's contents page. */
 export const TabletList: FC<TabletListProps> = ({
   section,
   folder,
   items,
   recent,
   modified,
+  notesIn,
   activeFilePath,
   status,
   inboxPage,
@@ -93,52 +137,59 @@ export const TabletList: FC<TabletListProps> = ({
     return <div className="h-full flex flex-col bg-leaf overflow-hidden">{inboxPage}</div>;
   }
 
-  const rows = section === "home" ? recent : items;
-  const title = section === "home" ? "Home" : folder ? baseName(folder) : "All notes";
-  const open = (i: ListItem) => (i.isDirectory ? onOpenFolder(i.path) : onOpenFile(i.path));
+  const home = section === "home";
+  const rows = home ? recent : items;
+  const folders = rows.filter((i) => i.isDirectory);
+  const notes = rows.filter((i) => !i.isDirectory);
+  const title = home ? "Home" : folder ? baseName(folder) : "All notes";
+  const subtitle = home
+    ? "Recently edited"
+    : [plural(notes.length, "note"), folders.length ? plural(folders.length, "folder") : ""].filter(Boolean).join(" · ");
 
   return (
     <div className="h-full flex flex-col bg-leaf">
-      <header className="shrink-0 px-4 pt-5 pb-3">
-        {section === "notes" && folder ? (
+      <header className="shrink-0 px-5 pt-5 pb-4">
+        {!home && folder ? (
           <button
             type="button"
             onClick={() => onOpenFolder(parentPath(folder))}
-            className="t-press -ml-2 h-9 pl-1 pr-3 rounded-lg flex items-center gap-1 text-[13px] text-soft hover:text-ink active:bg-rule"
+            className="t-press -ml-2 mb-1 h-8 pl-1 pr-2.5 rounded-lg inline-flex items-center gap-1 text-[13px] text-soft hover:text-ink active:bg-rule"
           >
             <ChevronLeft className="w-4 h-4" />
             {parentPath(folder) ? baseName(parentPath(folder)) : "All notes"}
           </button>
         ) : null}
-        <h2 className="font-headline text-[26px] leading-tight font-semibold text-ink-hi truncate">{title}</h2>
-        <p className="text-[13px] text-muted mt-1">
-          {section === "home"
-            ? "Recently edited"
-            : `${items.filter((i) => !i.isDirectory).length} notes · ${items.filter((i) => i.isDirectory).length} folders`}
-        </p>
+        <div className="flex items-center gap-3">
+          {!home && folder && <span aria-hidden className="w-3 h-9 rounded-[3px] shrink-0" style={clothStyle(baseName(folder))} />}
+          <h2 className="font-headline text-[28px] leading-tight font-semibold text-ink-hi truncate">{title}</h2>
+        </div>
+        <p className="text-[13px] text-muted mt-1">{subtitle}</p>
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-3">
+      <div className="flex-1 min-h-0 overflow-y-auto border-t border-rule">
         {rows.length ? (
-          <ul className="space-y-0.5">
-            {rows.map((i) => (
-              <Row
+          <ul className="m-ruled">
+            {folders.map((i) => (
+              <NotebookRow key={i.path} item={i} notes={notesIn(i.path)} onOpen={() => onOpenFolder(i.path)} onMenu={() => onItemMenu(i)} />
+            ))}
+            {notes.map((i) => (
+              <NoteRow
                 key={i.path}
                 item={i}
-                selected={!i.isDirectory && activeFilePath === i.path}
-                when={i.isDirectory ? "" : ago(modified.get(i.path) ?? 0)}
-                mark={i.isDirectory ? null : fileMark(status, i.path)}
-                sub={section === "home" && parentPath(i.path) ? parentPath(i.path) : undefined}
-                onOpen={() => open(i)}
+                selected={activeFilePath === i.path}
+                when={agoLabel(modified.get(i.path) ?? 0)}
+                where={home ? parentPath(i.path) || undefined : undefined}
+                mark={fileMark(status, i.path)}
+                onOpen={() => onOpenFile(i.path)}
                 onMenu={() => onItemMenu(i)}
               />
             ))}
           </ul>
         ) : (
-          <div className="px-4 pt-10 text-center">
-            <p className="text-[15px] text-ink-2">{section === "home" ? "Nothing here yet" : "This folder is empty"}</p>
-            <p className="text-[13px] text-muted mt-1">
-              {section === "home" ? "Notes you write show up here, newest first." : "Add a note or a folder below."}
+          <div className="px-6 pt-12 text-center">
+            <p className="font-serif-page text-[18px] text-ink-2">{home ? "Nothing written yet" : "An empty notebook"}</p>
+            <p className="text-[13px] text-muted mt-1.5">
+              {home ? "Notes you write show up here, newest first." : "Add a note or a folder below."}
             </p>
           </div>
         )}

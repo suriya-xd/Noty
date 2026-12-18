@@ -220,27 +220,40 @@ installed. Don't bring them back.)
 
 ## 8. Tablet layout
 
-`TabletShell` (`src/components/tablet/`) is touch-first and wide. It has the same tokens, paper and
-accent meanings as the phone and the desktop, and only its layout and sizes are its own.
+`TabletShell` (`src/components/tablet/`) is a writing desk: touch-first and wide, with the same
+tokens, paper, cloth spines and accent meanings as the phone and desktop. Only its layout and sizes
+are its own.
 
-- **Wide (window at least 1000px, `WIDE_PX`)**: navigation (272px, `page`), list (340px, `leaf`) and
-  the page side by side. The focus toggle in the page header folds navigation and list into a 64px
-  rail of icons (`noetic.tablet.focus` in localStorage).
-- **Narrow (portrait)**: the page alone. Navigation (248px) and list (324px) slide in together as a
-  drawer from the menu button or a swipe in from the left edge. Opening a note closes it, Back
-  closes it, and it starts open when nothing is open.
-- **Navigation** holds the workspace, Home (recently edited), All notes, Inbox (count), Pinned,
-  the top folders, the sync chip, Settings and the one primary button, **Rough note**. The page
-  header shows the sync chip only when the navigation is out of sight.
-- **Rows** are at least 56px tall, with the item's colour icon, its folder under the name on Home,
-  a sync dot (amber: not uploaded, orange: conflict) and the time since the last edit. Every row
-  has a visible `⋯`, and a long press opens the same menu (pin, rename, delete).
+- **Wide (window at least 1000px, `WIDE_PX`)**: the **shelf** (272px, `page`), the **index**
+  (348px, `leaf`) and the page side by side. The focus toggle in the page header folds shelf and
+  index into a 64px rail of icons (`noetic.tablet.focus` in localStorage). Choosing a place from
+  the rail leaves focus mode.
+- **Narrow (portrait)**: the page alone. Shelf (256px) and index (332px) slide in together as a
+  drawer from the menu button; there is no edge swipe, because Android's own Back gesture owns
+  that edge. Opening a note or pressing Back closes the drawer.
+- **The shelf** shows the workspace name as a 26px `font-headline` title with its counts beneath,
+  then Home, All notes and Inbox (with a count), then Pinned, then **Notebooks** (top folders, each
+  with its cloth spine, `clothStyle()` in `src/components/spines.ts`, and its note count). Last come
+  the sync chip, Settings and the screen's one primary button, **Rough note**.
+- **Where you are** is marked the same way on the shelf and in the index: a raised `leaf-2` fill
+  and a 3px `sky-400` ribbon at the row's left edge, like a bookmark.
+- **The index** is ruled (`.m-ruled`) like a notebook's contents page. A folder's title has its
+  spine beside it. Sub-folders come first, as spine rows with counts. Note titles are 16.5px
+  Literata, with the time since the last edit and a sync dot (amber: not uploaded, orange: conflict)
+  beneath; on Home, the folder too. Rows are at least 64px tall. Every row has a visible `⋯`, and a
+  long press opens the same menu (pin, rename, delete).
+- **The desk** is the page when no note is open. It shows today's date as a 40px `font-headline`
+  title, the note count and a link to rough notes waiting, and the last edited note as a slip of
+  night paper (grain and margin line) to pick up. When the shelf is out of sight (portrait, focus)
+  it also shows the notebooks as spine cards and the recently edited notes, and **Rough note**
+  becomes its primary button.
 - **The page**: the formatting bar sits under the header (44px buttons, centred, scrolls sideways
   when narrow). The note is on night paper in a centred 760px column at 18.5px Literata
-  (`html.t-theme .m-paper`).
+  (`html.t-theme .m-paper`). The header shows the sync chip only when the shelf is out of sight.
 - **Press and motion** (`.t-press`, `.t-fade`, `.t-drawer` in `index.css`): on press a control
-  sinks 1px and scales to .985 over 90ms. Colours step in over 150ms. The drawer opens in 200ms and
-  closes in 120ms, on `cubic-bezier(0.2, 0.8, 0.2, 1)`. Under reduced motion only colours and
+  sinks 1px and scales to .985 over 90ms. Colours step in over 150ms. The drawer slides in over
+  200ms and out over 120ms, on `cubic-bezier(0.2, 0.8, 0.2, 1)`. Tailwind v4 moves it with the CSS
+  `translate` property, so the transition names `translate`. Under reduced motion only colours and
   opacity change.
 - Sheets (rename, new note, delete, item menu) are the phone's, which cap at `max-w-xl` and centre.
   Sign-in, choosing versions and rough notes use the desktop dialogs.
