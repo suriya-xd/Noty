@@ -31,7 +31,9 @@
     "test:sync": "npx tsx ./scripts/test-sync-status.ts",
     "test:workspaces": "npx tsx ./scripts/test-workspaces.ts",
     "test:widgets": "tsx scripts/test-widgets.ts",
-    "test:rough": "npx tsx ./scripts/test-rough-notes.ts"
+    "test:rough": "npx tsx ./scripts/test-rough-notes.ts",
+    "test:layout": "npx tsx ./scripts/test-layout-mode.ts",
+    "test:tablet": "npx tsx ./scripts/test-tablet-model.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
