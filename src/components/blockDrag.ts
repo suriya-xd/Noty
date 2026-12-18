@@ -495,7 +495,7 @@ const blockDragTheme = EditorView.baseTheme({
     zIndex: "10",
     height: "2px",
     borderRadius: "1px",
-    backgroundColor: "#38bdf8",
+    backgroundColor: "var(--md-accent, #38bdf8)",
     boxShadow: "0 0 6px rgba(56, 189, 248, 0.6)",
     pointerEvents: "none",
     opacity: "0",

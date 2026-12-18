@@ -254,7 +254,7 @@ export const ImagePreviewModal: FC<ImagePreviewModalProps> = ({ isOpen, src, alt
       role="dialog"
       aria-modal="true"
       aria-label={displayTitle}
-      className="fixed inset-0 z-[100] flex flex-col bg-[#05070a]/95 backdrop-blur-xl animate-in fade-in duration-150 select-none overflow-hidden"
+      className="fixed inset-0 z-[100] flex flex-col bg-[#08090a]/95 backdrop-blur-xl select-none overflow-hidden"
     >
       {/* Top bar: what's open, and Close. Kept below the phone's status bar. */}
       <div className="pt-safe shrink-0 z-10 border-b border-rule-2/70 bg-page/90 backdrop-blur-md">

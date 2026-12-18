@@ -1274,11 +1274,11 @@ const tableTheme = EditorView.theme({
   },
   ".cm-md-table-toolbar-icon": {
     display: "inline-flex",
-    color: "#64748b",
+    color: "var(--md-dimmer, #64748b)",
     padding: "0 4px 0 2px",
   },
   ".cm-md-table-toolbar-group": {
-    color: "#64748b",
+    color: "var(--md-dimmer, #64748b)",
     fontWeight: "600",
     textTransform: "uppercase",
     letterSpacing: "0.04em",
@@ -1308,10 +1308,10 @@ const tableTheme = EditorView.theme({
   ".cm-md-table-btn:hover:not(:disabled)": {
     background: "var(--color-rule)",
     borderColor: "var(--color-rule-2)",
-    color: "#ffffff",
+    color: "var(--md-strong, #ffffff)",
   },
   ".cm-md-table-btn-danger:hover:not(:disabled)": {
-    color: "#f87171",
+    color: "var(--color-red-400)",
     borderColor: "rgba(248, 113, 113, 0.35)",
     background: "rgba(248, 113, 113, 0.08)",
   },
@@ -1381,7 +1381,7 @@ const tableTheme = EditorView.theme({
     border: "1px dashed var(--color-rule-2)",
     borderRadius: "8px",
     background: "transparent",
-    color: "#64748b",
+    color: "var(--md-dimmer, #64748b)",
     cursor: "pointer",
     opacity: "0",
     transition: "opacity 120ms ease, color 120ms ease, border-color 120ms ease",
@@ -1393,7 +1393,7 @@ const tableTheme = EditorView.theme({
     opacity: "1",
   },
   ".cm-md-table-add:hover": {
-    color: "#38bdf8",
+    color: "var(--md-accent, #38bdf8)",
     borderColor: "rgba(56, 189, 248, 0.5)",
     background: "rgba(56, 189, 248, 0.06)",
   },
@@ -1414,7 +1414,7 @@ const tableTheme = EditorView.theme({
     cursor: "text",
     whiteSpace: "pre-wrap",
     wordBreak: "break-word",
-    caretColor: "#38bdf8",
+    caretColor: "var(--md-accent, #38bdf8)",
   },
   ".cm-md-table th:last-child, .cm-md-table td:last-child": {
     borderRight: "none",
@@ -1424,12 +1424,12 @@ const tableTheme = EditorView.theme({
   },
   ".cm-md-table th": {
     backgroundColor: "var(--color-leaf)",
-    color: "#ffffff",
+    color: "var(--md-strong, #ffffff)",
     fontWeight: "600",
     borderBottom: "1px solid var(--color-rule-2)",
   },
   ".cm-md-table td": {
-    color: "#d0d7de",
+    color: "var(--md-text-2, #d0d7de)",
   },
   ".cm-md-table tbody tr:nth-child(even) td": {
     backgroundColor: "rgba(22, 27, 34, 0.45)",
@@ -1444,8 +1444,8 @@ const tableTheme = EditorView.theme({
     fontFamily: mono,
     fontSize: "0.92em",
   },
-  ".cm-md-table strong": { color: "#ffffff", fontWeight: "700" },
-  ".cm-md-table s": { color: "#94a3b8" },
+  ".cm-md-table strong": { color: "var(--md-strong, #ffffff)", fontWeight: "700" },
+  ".cm-md-table s": { color: "var(--md-dim, #94a3b8)" },
   // Touch screens: no hover, so the toolbar shows only while a cell is being edited. It sits
   // under the table (so the tapped cell doesn't jump), wraps instead of scrolling out of sight,
   // and has finger-sized buttons.
@@ -1490,15 +1490,15 @@ const tableTheme = EditorView.theme({
     },
     ".cm-md-table-btn:active:not(:disabled)": {
       background: "var(--color-rule-2)",
-      color: "#ffffff",
+      color: "var(--md-strong, #ffffff)",
     },
     ".cm-md-table-add:hover": {
-      color: "#64748b",
+      color: "var(--md-dimmer, #64748b)",
       borderColor: "var(--color-rule-2)",
       background: "transparent",
     },
     ".cm-md-table-add:active": {
-      color: "#38bdf8",
+      color: "var(--md-accent, #38bdf8)",
       borderColor: "rgba(56, 189, 248, 0.5)",
     },
     ".cm-md-table-handle-col": { width: "22px" },
@@ -1517,7 +1517,7 @@ const tableTheme = EditorView.theme({
     fontSize: "0.88em",
     backgroundColor: "rgba(22, 27, 34, 0.9)",
     border: "1px solid var(--color-rule-2)",
-    color: "#7dd3fc",
+    color: "var(--md-accent-2, #7dd3fc)",
     padding: "1px 5px",
     borderRadius: "5px",
   },

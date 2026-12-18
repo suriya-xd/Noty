@@ -226,7 +226,7 @@ export const Dashboard: FC<DashboardProps> = ({
           {creatingType && (
             <form
               onSubmit={handleCreateSubmit}
-              className="mt-4 p-3 rounded-lg bg-leaf border border-sky-500/50 flex items-center gap-2 animate-fadeIn"
+              className="mt-4 p-3 rounded-lg bg-leaf border border-sky-500/50 flex items-center gap-2 m-pop-in"
             >
               <div className="flex items-center gap-1.5 text-xs font-medium text-sky-400 px-2 py-1 rounded bg-sky-500/10 border border-sky-500/20">
                 {creatingType === "file" ? <FilePlus className="w-3.5 h-3.5" /> : <FolderPlus className="w-3.5 h-3.5" />}

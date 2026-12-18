@@ -67,7 +67,7 @@ export const CanvasAddNoteModal: FC<CanvasAddNoteModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-100">
+    <div className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
       <div className="app-modal-panel w-full max-w-md bg-leaf border border-rule-2 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh]">
         {/* Header */}
         <div className="px-4 py-3 border-b border-rule flex items-center justify-between">

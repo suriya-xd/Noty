@@ -173,7 +173,7 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
 
   return (
     <div className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="app-modal-panel bg-page border border-rule-2 rounded-2xl shadow-2xl w-full max-w-lg text-zinc-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="app-modal-panel bg-page border border-rule-2 rounded-2xl shadow-2xl w-full max-w-lg text-zinc-100 overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-rule-2 bg-leaf">
           <div className="flex items-center gap-3">
@@ -265,7 +265,7 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
 
           {/* Device Flow for Switching Account */}
           {isSwitchingAccount && deviceFlowData && (
-            <div className="p-4 bg-sky-950/20 border border-sky-500/30 rounded-xl space-y-3 animate-in fade-in duration-200">
+            <div className="p-4 bg-sky-950/20 border border-sky-500/30 rounded-xl space-y-3 m-pop-in">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-white flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-sky-400" />

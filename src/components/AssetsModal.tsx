@@ -88,7 +88,7 @@ export const AssetsModal: FC<AssetsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => (image ? onPreviewImage(url, a.name, a.name) : undefined)}
-                      className="block w-full aspect-square bg-[#0b0f14] cursor-pointer"
+                      className="block w-full aspect-square bg-page cursor-pointer"
                       aria-label={`Open ${a.name}`}
                     >
                       {image ? (

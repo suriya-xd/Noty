@@ -99,8 +99,8 @@ const ConflictResolverContent: FC<ConflictResolverModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-6 animate-fadeIn">
-      <div className="w-full max-w-6xl h-[88vh] bg-leaf border border-rule-2 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-zinc-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-6">
+      <div className="m-rise-in w-full max-w-6xl h-[88vh] bg-leaf border border-rule-2 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-zinc-100">
         {/* Header */}
         <div className="px-6 py-4 border-b border-rule-2 flex flex-col gap-3 bg-page/90">
           <div className="flex items-center justify-between">

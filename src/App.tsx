@@ -179,7 +179,7 @@ export default function App() {
   // The phone layout has its own palette and type (index.css, html.m-theme); the system bars follow it.
   useLayoutEffect(() => {
     document.documentElement.classList.toggle("m-theme", isMobile);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isMobile ? "#101113" : "#0d1117");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#101113");
   }, [isMobile]);
 
   // 1. Refresh repository and file status
@@ -1103,6 +1103,9 @@ export default function App() {
                       }}
                     />
                   ) : (
+                    // The note is read on warm paper, as on the phone (index.css, .m-paper); the tabs,
+                    // sidebar and top bar around it keep the graphite chrome.
+                    <div className="m-paper relative flex-1 min-h-0 flex flex-col overflow-hidden">
                     <Editor
                       key={editorVersion}
                       filePath={activeFilePath}
@@ -1123,6 +1126,7 @@ export default function App() {
                       }}
                       debounceMs={500}
                     />
+                    </div>
                   )
                 ) : (
                   <Dashboard
@@ -1242,7 +1246,7 @@ export default function App() {
       {toastMessage && (
         <div
           role="status"
-          className={`fixed z-[70] rounded-xl shadow-2xl border font-medium flex items-center gap-2 ${isMobile ? "m-toast-in" : "animate-fadeIn"} ${
+          className={`fixed z-[70] rounded-xl shadow-2xl border font-medium flex items-center gap-2 ${isMobile ? "m-toast-in" : "m-toast-up"} ${
             isMobile
               ? "left-3 right-3 top-[calc(env(safe-area-inset-top,0px)+8px)] px-4 py-3 text-sm pointer-events-none"
               : "bottom-5 left-1/2 -translate-x-1/2 max-w-[min(90vw,32rem)] px-4 py-2.5 text-xs"

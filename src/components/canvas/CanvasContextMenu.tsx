@@ -55,7 +55,7 @@ export const CanvasContextMenu: FC<CanvasContextMenuProps> = ({
       <div className="fixed inset-0 z-50" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }} />
       <div
         style={{ left: `${state.x}px`, top: `${state.y}px` }}
-        className="fixed z-50 min-w-48 bg-leaf border border-rule-2 rounded-xl shadow-2xl p-1 text-xs select-none animate-in fade-in zoom-in-95 duration-100"
+        className="fixed z-50 min-w-48 bg-leaf border border-rule-2 rounded-xl shadow-2xl p-1 text-xs select-none m-pop-in"
       >
         {state.targetType === "canvas" ? (
           <>

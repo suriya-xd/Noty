@@ -1,30 +1,13 @@
 @import "tailwindcss";
 
 /*
- * Surface and text colours, as tokens (bg-page, text-ink, border-rule, ...). These defaults are the
- * desktop's colours; the phone layout repaints them (html.m-theme below). `static` keeps every
- * variable in the stylesheet, since CodeMirror themes use them from JavaScript as var(--color-*).
+ * Surface and text colours, as tokens (bg-page, text-ink, border-rule, ...). One palette for desktop
+ * and phone: the chrome is a neutral graphite with no colour cast, and Tailwind's own saturated
+ * accents (sky, amber, purple, emerald, red) are left as they are, so icons and status colours stay
+ * vivid. `static` keeps every variable in the stylesheet, since CodeMirror themes use them from
+ * JavaScript as var(--color-*).
  */
 @theme static {
-  --color-page: #0d1117;
-  --color-leaf: #161b22;
-  --color-leaf-2: #1c2128;
-  --color-rule: #21262d;
-  --color-rule-2: #30363d;
-  --color-faint: #484f58;
-  --color-muted: #6e7681;
-  --color-soft: #8b949e;
-  --color-ink-2: #c9d1d9;
-  --color-ink: #e6edf3;
-  --color-ink-hi: #f0f6fc;
-  --color-on-accent: #04121d;
-}
-
-/*
- * The phone layout's chrome: a neutral graphite with no colour cast, and Tailwind's own saturated
- * accents (sky, amber, purple, emerald, red) left as they are, so icons and status colours stay vivid.
- */
-html.m-theme {
   --color-page: #101113;
   --color-leaf: #18191c;
   --color-leaf-2: #1f2024;
@@ -37,21 +20,26 @@ html.m-theme {
   --color-ink: #e8eaed;
   --color-ink-hi: #f6f7f8;
   --color-on-accent: #04121d;
+}
 
-  /* Easing for everything that settles after a finger lets go. */
+:root {
+  /* Easing for everything that moves: a fast start that settles gently. */
   --m-settle: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
+html.m-theme {
   background-color: var(--color-page);
 }
 
 /*
- * Night paper: the note page only (.m-paper wraps the note editor and the rough note box). Warm like
+ * Night paper: the note page only (.m-paper wraps the note editor and the rough note box, on desktop
+ * and phone alike; canvases stay on the chrome). Warm like
  * a notebook read under a desk lamp, a blue light filter for reading and writing: the page is
  * brown-black, text is the colour of old paper, and the accent is blue-black fountain-pen ink. The
  * named colours are re-tinted inside the page too, so nothing in a note glares; the chrome around
  * it keeps its true colours.
  */
-html.m-theme .m-paper {
+.m-paper {
   --color-page: #15130f;
   --color-leaf: #1d1a15;
   --color-leaf-2: #24201a;
@@ -120,11 +108,11 @@ html.m-theme .m-paper {
     --text-primary: var(--color-ink-hi);
     --text-secondary: var(--color-soft);
     --text-muted: var(--color-muted);
-    --accent-emerald: #238636;
-    --accent-amber: #d29922;
-    --accent-blue: #58a6ff;
-    --accent-purple: #bc8cff;
-    --accent-red: #f85149;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sky-400);
+    outline-offset: 2px;
   }
 
   body {
@@ -141,9 +129,6 @@ html.m-theme .m-paper {
   }
 }
 
-.font-headline {
-  font-family: "Outfit", sans-serif;
-}
 
 .font-code {
   font-family: "JetBrains Mono", monospace;
@@ -194,11 +179,11 @@ html.m-theme .m-paper {
 }
 
 .cm-activeLine {
-  background-color: rgba(110, 118, 129, 0.08) !important;
+  background-color: color-mix(in srgb, var(--color-ink) 4%, transparent) !important;
 }
 
 .cm-cursor {
-  border-left: 2px solid #58a6ff !important;
+  border-left: 2px solid var(--md-accent, var(--color-sky-400)) !important;
 }
 
 /* Pulse animation for dirty/sync badges */
@@ -272,7 +257,7 @@ html.m-theme .m-paper {
 }
 
 /* Headings and note text are set like a printed page. */
-html.m-theme .font-headline,
+.font-headline,
 .font-serif-page {
   font-family: "Literata", Georgia, "Times New Roman", serif;
   font-optical-sizing: auto;
@@ -283,7 +268,7 @@ html.m-theme .font-headline,
  * Paper grain over the note page: a faint noise, so the page reads as paper rather than glass. It
  * never moves and takes no touches. Only the page gets it: over the chrome it greyed every colour.
  */
-html.m-theme .m-paper::after {
+.m-paper::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -340,6 +325,38 @@ html.m-theme .m-paper::after {
   font-family: "JetBrains Mono", monospace;
 }
 
+/*
+ * The note editor on desktop: the same serif page as the phone's, in a column of about 70
+ * characters, with the notebook's margin line just left of the text.
+ */
+html:not(.m-theme) .m-paper .cm-editor,
+html:not(.m-theme) .m-paper .cm-editor .cm-scroller {
+  font-family: "Literata", Georgia, serif;
+  font-optical-sizing: auto;
+}
+html:not(.m-theme) .m-paper .cm-editor .cm-content {
+  max-width: 780px;
+  padding: 36px 40px 160px 52px !important;
+  font-size: 17px;
+  line-height: 1.72 !important;
+  background-image: linear-gradient(to right, rgba(196, 112, 92, 0.22), rgba(196, 112, 92, 0.22));
+  background-size: 1px 100%;
+  background-position: 30px 0;
+  background-repeat: no-repeat;
+}
+html:not(.m-theme) .m-paper .cm-editor .cm-md-h1,
+html:not(.m-theme) .m-paper .cm-editor .cm-md-h2 {
+  font-weight: 700 !important;
+}
+html:not(.m-theme) .m-paper .cm-editor .cm-md-h3,
+html:not(.m-theme) .m-paper .cm-editor .cm-md-h4 {
+  font-weight: 650 !important;
+}
+html:not(.m-theme) .m-paper .cm-editor .cm-md-inline-code,
+html:not(.m-theme) .m-paper .cm-editor .cm-md-codeblock {
+  font-family: "JetBrains Mono", monospace;
+}
+
 /* Ruled lines under rows, like a page of a notebook. */
 .m-ruled > li + li,
 .m-ruled > * + * {
@@ -347,9 +364,10 @@ html.m-theme .m-paper::after {
 }
 
 /*
- * Motion. Everything moves, nothing fades: screens slide in from the side they are swiped back to,
- * sheets rise from the bottom edge they are pulled back down to. Finger-driven movement is set
- * from script; these are only the first frames of something opened by a tap.
+ * Motion. Everything moves, nothing fades, on desktop and phone: screens slide in from the side they
+ * are swiped back to, sheets rise from the bottom edge they are pulled back down to, menus drop from
+ * what opened them, dialogs rise into place. Finger-driven movement is set from script; these are
+ * only the first frames of something opened by a tap or a click. All share one easing, --m-settle.
  */
 @keyframes m-sheet-up {
   from {
@@ -375,15 +393,22 @@ html.m-theme .m-paper::after {
     transform: translateY(0);
   }
 }
-/* A popover drops into place from just above (and fades in, off the phone layout). */
-@keyframes m-pop-in {
+/* The desktop toast sits at the bottom, so it rises in from below the bottom edge. */
+@keyframes m-toast-up {
   from {
-    transform: translateY(-8px);
-    opacity: 0;
+    transform: translateY(calc(100% + 24px));
   }
   to {
     transform: translateY(0);
-    opacity: 1;
+  }
+}
+/* A menu or popover drops into place from just above what opened it. */
+@keyframes m-pop-in {
+  from {
+    transform: translateY(-8px);
+  }
+  to {
+    transform: translateY(0);
   }
 }
 @keyframes m-pop-in-moving {
@@ -394,56 +419,61 @@ html.m-theme .m-paper::after {
     transform: translateY(0);
   }
 }
-@keyframes m-fade-in {
+/* A dialog rises a little into place, the desktop's small version of a sheet. */
+@keyframes m-rise-in {
   from {
-    opacity: 0;
+    transform: translateY(20px);
   }
   to {
-    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* Desktop dialogs keep their fade; the phone layout never fades. */
-.animate-fadeIn {
-  animation: m-fade-in 160ms ease-out both;
-}
-html.m-theme .animate-fadeIn {
-  animation: none;
-}
 .m-sheet-up {
-  animation: m-sheet-up 360ms var(--m-settle, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: m-sheet-up 360ms var(--m-settle) both;
 }
 .m-screen-in {
-  animation: m-screen-in 340ms var(--m-settle, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: m-screen-in 340ms var(--m-settle) both;
 }
 .m-pop-in {
-  animation: m-pop-in 180ms ease-out both;
+  animation: m-pop-in 200ms var(--m-settle) both;
 }
 html.m-theme .m-pop-in {
   animation: m-pop-in-moving 280ms var(--m-settle) both;
 }
+.m-rise-in,
+.app-modal-panel {
+  animation: m-rise-in 280ms var(--m-settle) both;
+}
 .m-toast-in {
-  animation: m-toast-in 320ms var(--m-settle, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: m-toast-in 320ms var(--m-settle) both;
+}
+.m-toast-up {
+  animation: m-toast-up 320ms var(--m-settle) both;
 }
 
-/* Pressing something presses it in, under the finger. */
+/* Pressing something presses it in, under the finger or the pointer. Colours still ease on hover. */
 .m-press {
-  transition: transform 160ms var(--m-settle, ease-out);
+  transition-property: transform, color, background-color, border-color, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: var(--m-settle);
 }
-.m-press:active {
+.m-press:not(:disabled):active {
   transform: scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fadeIn,
   .m-sheet-up,
   .m-screen-in,
   .m-toast-in,
+  .m-toast-up,
   .m-pop-in,
+  .m-rise-in,
+  .app-modal-panel,
   html.m-theme .m-pop-in {
     animation: none;
   }
-  .m-press:active {
+  .m-press:not(:disabled):active {
     transform: none;
   }
 }
@@ -487,7 +517,7 @@ html.m-theme .m-pop-in {
     border-right-width: 0;
     border-bottom-width: 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    animation: m-sheet-up 360ms var(--m-settle, cubic-bezier(0.22, 1, 0.36, 1)) both;
+    animation: m-sheet-up 360ms var(--m-settle) both;
   }
 
   /* Touch-sized controls and readable type inside sheets and dialogs. */
@@ -618,7 +648,7 @@ html.m-theme .m-pop-in {
   /* Two diagonal grip lines. */
   background:
     linear-gradient(135deg, transparent 0 46%, rgba(255, 255, 255, 0.9) 46% 54%, transparent 54% 68%, rgba(255, 255, 255, 0.9) 68% 76%, transparent 76%),
-    linear-gradient(135deg, transparent 50%, rgba(13, 17, 23, 0.85) 50%);
+    linear-gradient(135deg, transparent 50%, rgba(16, 17, 19, 0.85) 50%);
 }
 .cm-md-image-card:hover .cm-md-image-resize,
 .cm-md-image-resizing .cm-md-image-resize {
@@ -630,7 +660,7 @@ html.m-theme .m-pop-in {
   bottom: 6px;
   padding: 2px 6px;
   border-radius: 6px;
-  background: rgba(13, 17, 23, 0.9);
+  background: rgba(16, 17, 19, 0.9);
   color: var(--color-ink);
   font: 500 11px/1.4 "JetBrains Mono", monospace;
   pointer-events: none;

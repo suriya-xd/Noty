@@ -975,8 +975,8 @@ export const obsidianTheme = EditorView.theme({
     color: "var(--md-dim, #94a3b8) !important",
     borderBottom: "1px dashed var(--md-dimmer, #64748b) !important",
     "&:hover": {
-      color: "#fcd34d !important",
-      borderColor: "#f59e0b !important",
+      color: "var(--color-amber-300) !important",
+      borderColor: "var(--color-amber-500) !important",
     },
   },
 

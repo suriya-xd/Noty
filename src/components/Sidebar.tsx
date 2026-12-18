@@ -841,7 +841,7 @@ export const Sidebar: FC<SidebarProps> = ({
             isBeingDragged
               ? "opacity-40 border border-dashed border-sky-400"
               : isActive
-              ? "bg-[#1c2026] text-white border-l-2 border-sky-400 pl-2 shadow-sm font-medium"
+              ? "bg-leaf-2 text-white border-l-2 border-sky-400 pl-2 shadow-sm font-medium"
               : "text-zinc-400 hover:bg-leaf hover:text-zinc-200"
           }`}
         >
@@ -1026,7 +1026,7 @@ export const Sidebar: FC<SidebarProps> = ({
               className="fixed inset-0 z-40"
               onClick={() => setIsSortMenuOpen(false)}
             />
-            <div className="absolute right-2 top-full mt-1 w-52 bg-leaf border border-rule-2 rounded-xl shadow-2xl py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-2 top-full mt-1 w-52 bg-leaf border border-rule-2 rounded-xl shadow-2xl py-1 z-50 text-xs m-pop-in">
               <div className="px-3 py-1.5 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider border-b border-rule">
                 Sort Order
               </div>

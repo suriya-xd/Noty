@@ -20,8 +20,8 @@ export function useEscapeKey(active: boolean, onEscape: () => void): void {
 }
 
 const overlay = "fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4";
-const panel = "app-dialog w-full max-w-sm rounded-xl bg-leaf border border-rule-2 shadow-2xl p-5 text-left";
-const btn = "h-9 px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer";
+const panel = "app-dialog m-rise-in w-full max-w-sm rounded-2xl bg-leaf border border-rule-2 shadow-2xl p-5 text-left";
+const btn = "m-press h-9 px-4 rounded-xl text-sm font-medium cursor-pointer";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -49,7 +49,7 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   return (
     <div className={overlay} role="alertdialog" aria-modal="true" aria-label={title} onMouseDown={onClose}>
       <div className={panel} onMouseDown={(e) => e.stopPropagation()}>
-        <h2 className="text-base font-semibold text-white">{title}</h2>
+        <h2 className="font-headline text-[17px] font-semibold text-ink-hi">{title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-zinc-400">{message}</p>
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} className={`${btn} bg-rule text-zinc-200 hover:bg-rule-2`}>
@@ -60,7 +60,7 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
             autoFocus
             onClick={onConfirm}
             className={`${btn} ${
-              tone === "danger" ? "bg-red-600 text-white hover:bg-red-500" : "bg-sky-500 text-on-accent hover:bg-sky-400"
+              tone === "danger" ? "bg-red-500/90 text-white hover:bg-red-500" : "bg-sky-500 text-on-accent hover:bg-sky-400"
             }`}
           >
             {confirmLabel}
@@ -113,7 +113,7 @@ export const PromptDialog: FC<PromptDialogProps> = ({
           if (trimmed) onSubmit(trimmed);
         }}
       >
-        <h2 className="text-base font-semibold text-white">{title}</h2>
+        <h2 className="font-headline text-[17px] font-semibold text-ink-hi">{title}</h2>
         <label className="mt-3 block">
           <span className="block text-xs font-medium text-zinc-400 mb-1.5">{label}</span>
           <input

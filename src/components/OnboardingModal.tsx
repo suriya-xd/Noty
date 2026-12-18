@@ -108,7 +108,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ isOpen, onAuthentica
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
-      <div className="bg-page border border-rule-2 rounded-2xl shadow-2xl w-full max-w-xl text-zinc-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+      <div className="bg-page border border-rule-2 rounded-2xl shadow-2xl w-full max-w-xl text-zinc-100 overflow-hidden m-rise-in flex flex-col max-h-[90vh]">
         <div className="px-6 py-5 border-b border-rule-2 bg-leaf/90 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 via-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-sky-500/25">
             <Sparkles className="w-5 h-5 text-white" />

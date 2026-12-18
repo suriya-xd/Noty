@@ -264,7 +264,7 @@ export const CanvasToolbar: FC<CanvasToolbarProps> = ({
 
       {/* 3. Floating Selection Toolbar (when nodes are selected) */}
       {selectedCount > 0 && (
-        <div data-canvas-ui className="canvas-selbar absolute top-[7.5rem] lg:top-[4.25rem] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 bg-leaf border border-sky-500/40 backdrop-blur-md rounded-xl shadow-2xl text-xs select-none animate-in fade-in zoom-in-95 duration-150">
+        <div data-canvas-ui className="canvas-selbar absolute top-[7.5rem] lg:top-[4.25rem] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 bg-leaf border border-sky-500/40 backdrop-blur-md rounded-xl shadow-2xl text-xs select-none m-pop-in">
           <span className="px-2 py-1 text-zinc-400 font-mono text-[11px] font-medium border-r border-rule-2 whitespace-nowrap">
             {selectedCount} selected
           </span>

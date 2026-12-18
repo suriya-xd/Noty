@@ -214,7 +214,7 @@ export const InsertImageModal: FC<InsertImageModalProps> = ({
   };
 
   return (
-    <div className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-in fade-in duration-100">
+    <div className="app-modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
       <div className="app-modal-panel w-full max-w-xl bg-leaf border border-rule-2 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
         {/* Modal Header */}
         <div className="px-5 py-3.5 border-b border-rule flex items-center justify-between bg-page/60">
