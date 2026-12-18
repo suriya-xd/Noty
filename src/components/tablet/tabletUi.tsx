@@ -81,3 +81,13 @@ export const GroupLabel: FC<{ children: ReactNode; action?: ReactNode }> = ({ ch
     {action}
   </div>
 );
+
+/** "1 note", "3 notes"; an irregular plural when given. */
+export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+
+/** For a line of text: "Just now", "12m ago", "3h ago", "2d ago", then a short date. */
+export function agoLabel(ms: number, now = Date.now()): string {
+  const t = ago(ms, now);
+  if (t === "now") return "Just now";
+  return /^\d+[mhd]$/.test(t) ? `${t} ago` : t;
+}

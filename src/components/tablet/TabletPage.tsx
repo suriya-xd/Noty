@@ -8,8 +8,6 @@ import {
   Menu,
   Minimize2,
   MoreHorizontal,
-  PenLine,
-  FilePlus,
   Redo2,
   RefreshCw,
   Undo2,
@@ -43,8 +41,8 @@ export interface TabletPageProps {
   onOpenFile: (path: string) => void;
   onNoteMenu: () => void;
   onSyncAction: () => void;
-  onNewNote: () => void;
-  onNewRoughNote: () => void;
+  /** The page when no note is open. */
+  desk: ReactNode;
   onDebouncedSave: (path: string, content: string) => void | Promise<void>;
   onRenameFile: RenameHandler;
   onCreateFile: (name: string) => void;
@@ -198,32 +196,7 @@ export const TabletPage: FC<TabletPageProps> = (p) => {
             </div>
           )
         ) : (
-          <div className="m-paper flex-1 flex items-center justify-center px-8 bg-page">
-            <div className="max-w-sm text-center">
-              <p className="font-serif-page text-[28px] leading-tight text-ink-hi">Nothing open</p>
-              <p className="text-[15px] text-soft mt-3 leading-relaxed">
-                Pick a note from the list, or start writing. A rough note waits in the Inbox until you file it.
-              </p>
-              <div className="mt-7 flex items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={p.onNewRoughNote}
-                  className="t-press h-12 px-5 rounded-xl bg-rule text-ink font-medium text-[15px] flex items-center gap-2 hover:bg-rule-2 active:bg-rule-2"
-                >
-                  <PenLine className="w-[18px] h-[18px]" />
-                  Rough note
-                </button>
-                <button
-                  type="button"
-                  onClick={p.onNewNote}
-                  className="t-press h-12 px-5 rounded-xl bg-rule text-ink font-medium text-[15px] flex items-center gap-2 hover:bg-rule-2 active:bg-rule-2"
-                >
-                  <FilePlus className="w-[18px] h-[18px]" />
-                  New note
-                </button>
-              </div>
-            </div>
-          </div>
+          p.desk
         )}
       </div>
     </section>

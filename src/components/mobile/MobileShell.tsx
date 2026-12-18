@@ -71,6 +71,7 @@ import { PageStack, PushedScreen, inSidewaysScroller, reducedMotion, shouldCommi
 import type { StackPage } from "./gestures";
 import { goBack, pushBackEntry, useBackLayer, useBackNavigation } from "../../utils/backNavigation";
 import { summarizeSync, TONE, type SyncAction } from "../syncLook";
+import { spineColour } from "../spines";
 import type { HistoryStatus } from "../editorHistory";
 
 /**
@@ -250,16 +251,6 @@ const displayName = (name: string) => name.replace(/\.(md|canvas)$/, "");
 const baseName = (path: string) => path.split("/").pop() || path;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/**
- * Bookcloth colours for folder spines, picked from the folder's name so a folder keeps its colour.
- * Deep and dusty, so they read on the dark page without glowing.
- */
-const SPINES = ["#dc2626", "#059669", "#2563eb", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#65a30d"];
-function spineColour(name: string): string {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return SPINES[h % SPINES.length];
-}
 
 // ---------------------------------------------------------------------------
 // Small presentational pieces

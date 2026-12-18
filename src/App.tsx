@@ -61,8 +61,6 @@ const RoughNotesScreen = lazy(() =>
 const InboxPage = lazy(() =>
   import("./components/roughnotes/RoughNotesScreen").then((m) => ({ default: m.InboxPage }))
 );
-/** Narrow windows, and phones in either orientation (a touch screen whose short side is under 500px). */
-
 const MobileShell = lazy(() => import("./components/mobile/MobileShell").then((m) => ({ default: m.MobileShell })));
 const TabletShell = lazy(() => import("./components/tablet/TabletShell").then((m) => ({ default: m.TabletShell })));
 const MobileConflictView = lazy(() =>
@@ -154,9 +152,9 @@ export default function App() {
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  // Responsive device view detection (Mobile vs Desktop). A phone keeps the phone layout when it's
-  // turned on its side (wider than 768 then, but short and touch-driven); MobileShell lays it out
-  // for landscape. Tablets and desktop windows get the desktop layout.
+  // Which shell to show: phone, tablet or desktop (utils/layoutMode.ts). A phone keeps the phone
+  // layout when it's turned on its side; MobileShell lays it out for landscape. Touch screens 600px
+  // or more on their short side get the tablet shell; mouse-driven windows the desktop one.
   const [layout, setLayout] = useState<LayoutMode>(currentLayout);
   const isMobile = layout === "phone";
   const isTablet = layout === "tablet";

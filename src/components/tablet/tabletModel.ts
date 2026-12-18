@@ -61,3 +61,16 @@ export function crumbs(path: string): { name: string; path: string }[] {
     path: parts.slice(0, i + 1).join("/"),
   }));
 }
+
+/** How many notes, canvases and folders are anywhere below `folder` ("" = the whole workspace). */
+export function countInside(files: VaultEntry[], folder: string): { notes: number; canvases: number; folders: number } {
+  const root = norm(folder);
+  const counts = { notes: 0, canvases: 0, folders: 0 };
+  for (const item of allItems(files).values()) {
+    if (root && !item.path.startsWith(`${root}/`)) continue;
+    if (item.isDirectory) counts.folders++;
+    else if (item.path.endsWith(".canvas")) counts.canvases++;
+    else counts.notes++;
+  }
+  return counts;
+}
