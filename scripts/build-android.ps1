@@ -28,14 +28,14 @@ if (-not $env:NDK_HOME) {
 Write-Host "Using ANDROID_HOME: $env:ANDROID_HOME" -ForegroundColor Gray
 Write-Host "Using NDK_HOME:     $env:NDK_HOME" -ForegroundColor Gray
 
-# 2. Build frontend bundle
-Write-Host "`n>>> Building frontend with Vite..." -ForegroundColor Cyan
-node scripts/fetch-model.mjs
-node scripts/fetch-onnxruntime-android.mjs
-npm run build
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "[!] Frontend build failed." -ForegroundColor Red
-    exit 1
+# 2. Fetch what is built into the app
+Write-Host "`n>>> Fetching the suggestions model and ONNX Runtime for Android..." -ForegroundColor Cyan
+foreach ($script in "scripts/fetch-model.mjs", "scripts/fetch-onnxruntime-android.mjs") {
+    node $script
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[!] $script failed." -ForegroundColor Red
+        exit 1
+    }
 }
 
 # 3. Build APK with Tauri

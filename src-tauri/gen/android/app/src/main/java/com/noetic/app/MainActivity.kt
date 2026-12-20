@@ -13,11 +13,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONArray
-import org.json.JSONObject
 
 // Kept in the repository on purpose: `tauri android init` only creates this file when it is
-// missing, so this version is used instead of Tauri's template (which is the same minus the
-// keyboard handling below).
+// missing, so this version is used instead of Tauri's template, which does none of what is below.
 class MainActivity : TauriActivity() {
   private var webView: WebView? = null
 
@@ -54,8 +52,7 @@ class MainActivity : TauriActivity() {
     // Taken once: a later rotation recreates the activity with the same intent.
     intent.action = null
     if (path.isNullOrEmpty()) return false
-    val item = JSONObject().put("path", path).put("isFolder", intent.getBooleanExtra(EXTRA_IS_FOLDER, false))
-    synchronized(SHARED) { openItem = item.toString() }
+    synchronized(SHARED) { openItem = path }
     return true
   }
 
@@ -97,22 +94,22 @@ class MainActivity : TauriActivity() {
    */
   override fun onWebViewCreate(webView: WebView) {
     this.webView = webView
-    webView.addJavascriptInterface(ClipboardBridge(applicationContext), "NoeticAndroid")
+    webView.addJavascriptInterface(PageBridge(applicationContext), "NoeticAndroid")
   }
 
   companion object {
     /** Shared text waiting for the page. */
     private val SHARED = mutableListOf<String>()
 
-    /** A pinned item from the gallery widget waiting for the page, as JSON. Guarded by SHARED. */
+    /** A pinned item from the gallery widget waiting for the page. Guarded by SHARED. */
     private var openItem: String? = null
 
     const val OPEN_ITEM = "com.noetic.app.OPEN_ITEM"
     const val EXTRA_PATH = "path"
-    const val EXTRA_IS_FOLDER = "isFolder"
   }
 
-  private class ClipboardBridge(private val context: Context) {
+  /** What the page can ask the app for, as `window.NoeticAndroid` (src/platform/android.ts). */
+  private class PageBridge(private val context: Context) {
     /** Text shared to the app since the page last asked, as a JSON list of strings; taken once. */
     @JavascriptInterface
     fun takeSharedText(): String {
@@ -120,11 +117,11 @@ class MainActivity : TauriActivity() {
       return JSONArray(texts).toString()
     }
 
-    /** The pinned item last tapped in the gallery widget as JSON `{path, isFolder}`, or ""; taken once. */
+    /** The path of the pinned item last tapped in the gallery widget, or ""; taken once. */
     @JavascriptInterface
     fun takeOpenItem(): String = synchronized(SHARED) { (openItem ?: "").also { openItem = null } }
 
-    /** What the home screen widgets show (src/utils/androidWidgets.ts); redraws them. */
+    /** What the home screen widgets show (src/android/androidHandoff.ts); redraws them. */
     @JavascriptInterface
     fun updateWidgets(json: String) {
       WidgetState.update(context, json)

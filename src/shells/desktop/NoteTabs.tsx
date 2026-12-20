@@ -1,0 +1,81 @@
+import type { FC } from "react";
+import { FileText, LayoutGrid, X } from "lucide-react";
+import { folderOf, isCanvas, titleOf } from "../../notes/paths";
+
+interface NoteTabsProps {
+  tabs: string[];
+  activePath: string | null;
+  onSelect: (path: string) => void;
+  onClose: (path: string) => void;
+}
+
+/** Open notes as tabs above the editor. Shift+click a link in a note to open it in a new tab. */
+export const NoteTabs: FC<NoteTabsProps> = ({ tabs, activePath, onSelect, onClose }) => {
+  if (tabs.length === 0) return null;
+
+  // Two open notes can share a file name in different folders; show the folder to tell them apart.
+  const names = tabs.map(titleOf);
+  const isDuplicate = (name: string) => names.filter((n) => n === name).length > 1;
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Open notes"
+      className="h-9 shrink-0 flex items-stretch bg-page border-b border-rule overflow-x-auto select-none"
+    >
+      {tabs.map((path, i) => {
+        const active = path === activePath;
+        const name = names[i];
+        const folder = folderOf(path);
+        const Icon = isCanvas(path) ? LayoutGrid : FileText;
+        return (
+          <div
+            key={path}
+            role="tab"
+            aria-selected={active}
+            tabIndex={0}
+            title={path}
+            onClick={() => onSelect(path)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelect(path);
+              }
+            }}
+            // Middle-click closes, as in a browser.
+            onAuxClick={(e) => {
+              if (e.button === 1) {
+                e.preventDefault();
+                onClose(path);
+              }
+            }}
+            className={`group relative flex items-center gap-2 pl-3 pr-1.5 min-w-0 max-w-[220px] shrink-0 border-r border-rule text-xs cursor-pointer transition-colors ${
+              active ? "bg-leaf text-white" : "text-zinc-400 hover:text-zinc-200 hover:bg-leaf/60"
+            }`}
+          >
+            {active && <span className="absolute inset-x-0 top-0 h-0.5 bg-sky-400" />}
+            <Icon className={`w-3.5 h-3.5 shrink-0 ${isCanvas(path) ? "text-purple-400" : active ? "text-sky-400" : "text-zinc-500"}`} />
+            <span className="truncate">
+              {name}
+              {isDuplicate(name) && folder && <span className="text-zinc-500"> — {folder}</span>}
+            </span>
+            <button
+              type="button"
+              aria-label={`Close ${name}`}
+              title="Close tab"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClose(path);
+              }}
+              className={`w-5 h-5 shrink-0 rounded flex items-center justify-center hover:bg-rule-2 hover:text-white cursor-pointer ${
+                active ? "text-zinc-400" : "text-zinc-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              }`}
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+};

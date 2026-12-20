@@ -1,0 +1,254 @@
+import { useEscapeKey } from "../../ui/useEscapeKey";
+import { useState } from "react";
+import type { FC } from "react";
+import {
+  CheckCheck,
+  FileCode,
+  GitMerge,
+  Edit3,
+  X,
+} from "lucide-react";
+import { plural } from "../../lib/plural";
+import type { ConflictFile, ConflictResolution } from "../../platform/types";
+import { useConflictChoices, versionText } from "../../sync/useConflictChoices";
+
+interface ConflictResolverModalProps {
+  conflicts: ConflictFile[];
+  onClose: () => void;
+  onApplyResolutions: (resolutions: ConflictResolution[]) => void;
+}
+
+export const ConflictResolverModal: FC<ConflictResolverModalProps> = ({ conflicts, onClose, onApplyResolutions }) => {
+  useEscapeKey(true, onClose);
+  const [activeFileIndex, setActiveFileIndex] = useState(0);
+  const { choices, left, choose, chooseAll, write } = useConflictChoices(conflicts);
+  const activeFile = conflicts[activeFileIndex];
+  const activeChoice = choices.get(activeFile.path);
+  const resolvedCount = conflicts.length - left;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-6">
+      <div className="m-rise-in w-full max-w-6xl h-[88vh] bg-leaf border border-rule-2 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-zinc-100">
+        <div className="px-6 py-4 border-b border-rule-2 flex flex-col gap-3 bg-page/90">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-orange-500/20 via-amber-500/10 to-sky-500/20 text-orange-400 border border-orange-500/40 flex items-center justify-center shadow-sm">
+                <GitMerge className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-headline font-semibold text-base text-white flex items-center gap-2">
+                  Resolve Conflicting Changes
+                  <span className="text-xs font-mono font-medium text-orange-400 px-2 py-0.5 rounded-full bg-orange-950/60 border border-orange-500/30">
+                    {plural(conflicts.length, "note")}
+                  </span>
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  These notes changed both here and on another device. Choose which version to keep, or combine them.
+                </p>
+              </div>
+            </div>
+
+            <div className="hidden md:flex items-center gap-2 bg-page px-3 py-1.5 rounded-lg border border-rule-2 text-xs font-mono">
+              <div className="flex items-center gap-1.5 text-amber-400">
+                <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span>This device</span>
+              </div>
+              <span className="text-zinc-500">↔</span>
+              <div className="flex items-center gap-1.5 text-zinc-400">
+                <span className="w-2 h-2 rounded-full bg-zinc-500"></span>
+                <span>Before</span>
+              </div>
+              <span className="text-zinc-500">↔</span>
+              <div className="flex items-center gap-1.5 text-sky-400">
+                <span className="w-2 h-2 rounded-full bg-sky-400"></span>
+                <span>Other device</span>
+              </div>
+            </div>
+
+            <button
+              onClick={onClose}
+              className="p-1 rounded-lg hover:bg-rule-2 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-rule pt-2.5 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-zinc-400 font-mono text-[11px] uppercase tracking-wider font-semibold mr-1">
+                Batch Apply:
+              </span>
+              <button
+                type="button"
+                onClick={() => chooseAll("local")}
+                className="px-2.5 py-1 rounded-md bg-rule hover:bg-amber-950/40 text-amber-300 border border-amber-500/30 font-medium transition-colors cursor-pointer"
+              >
+                Keep All My Edits
+              </button>
+              <button
+                type="button"
+                onClick={() => chooseAll("remote")}
+                className="px-2.5 py-1 rounded-md bg-rule hover:bg-sky-950/40 text-sky-300 border border-sky-500/30 font-medium transition-colors cursor-pointer"
+              >
+                Keep All From Other Device
+              </button>
+            </div>
+
+            <div className="text-[11px] font-mono text-zinc-400 flex items-center gap-2">
+              <span>{resolvedCount} of {conflicts.length} resolved</span>
+              <div className="w-24 h-1.5 rounded-full bg-rule overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-500 to-sky-500 transition-all duration-300"
+                  style={{ width: `${(resolvedCount / conflicts.length) * 100}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex-1 flex overflow-hidden">
+          <div className="w-60 border-r border-rule-2 bg-page p-3 flex flex-col">
+            <div className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-2 font-mono">
+              Conflicted Files ({conflicts.length})
+            </div>
+            <div className="flex-1 overflow-y-auto space-y-1">
+              {conflicts.map((file, idx) => {
+                const isSelected = idx === activeFileIndex;
+                const resType = choices.get(file.path)?.resolution_type;
+
+                return (
+                  <button
+                    key={file.path}
+                    onClick={() => setActiveFileIndex(idx)}
+                    className={`w-full text-left px-2.5 py-2 rounded-lg text-xs font-mono flex items-center justify-between transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-orange-950/60 text-orange-200 border border-orange-500/40"
+                        : "text-zinc-400 hover:bg-leaf hover:text-zinc-200"
+                    }`}
+                  >
+                    <span className="truncate">{file.path}</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded capitalize ${
+                      resType === "local"
+                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                        : resType === "remote"
+                        ? "bg-sky-500/20 text-sky-300 border border-sky-500/30"
+                        : "bg-rule text-zinc-300"
+                    }`}>
+                      {resType ?? "choose"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex-1 flex flex-col bg-page overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-rule bg-leaf/50 flex items-center justify-between">
+              <div className="text-xs font-mono font-medium text-white flex items-center gap-2">
+                <FileCode className="w-4 h-4 text-orange-400" />
+                <span>{activeFile.path}</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => choose(activeFile, "local")}
+                  className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                    activeChoice?.resolution_type === "local"
+                      ? "bg-amber-600/30 border-amber-500 text-amber-300"
+                      : "bg-rule border-rule-2 text-zinc-300 hover:border-amber-500/50"
+                  }`}
+                >
+                  Keep this device's version
+                </button>
+                <button
+                  onClick={() => choose(activeFile, "remote")}
+                  className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                    activeChoice?.resolution_type === "remote"
+                      ? "bg-sky-600/30 border-sky-500 text-sky-300"
+                      : "bg-rule border-rule-2 text-zinc-300 hover:border-sky-500/50"
+                  }`}
+                >
+                  Keep the other device's version
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 divide-x divide-rule flex-1 overflow-hidden">
+              <div className="flex flex-col h-full bg-page overflow-hidden">
+                <div className="p-2 border-b border-rule bg-amber-950/20 text-amber-300 text-xs font-semibold flex items-center justify-between">
+                  <span>This device</span>
+                  <span className="text-[10px] text-amber-400/80 font-mono">YOUR EDITS</span>
+                </div>
+                <pre className="flex-1 p-3 text-xs font-mono text-zinc-300 overflow-auto whitespace-pre-wrap selection:bg-amber-500/30">
+                  {versionText(activeFile, "local")}
+                </pre>
+              </div>
+
+              <div className="flex flex-col h-full bg-page overflow-hidden">
+                <div className="p-2 border-b border-rule bg-leaf text-zinc-400 text-xs font-semibold flex items-center justify-between">
+                  <span>Before either change</span>
+                  <span className="text-[10px] text-zinc-500 font-mono">ORIGINAL</span>
+                </div>
+                <pre className="flex-1 p-3 text-xs font-mono text-zinc-400 overflow-auto whitespace-pre-wrap selection:bg-zinc-700">
+                  {activeFile.base_content || "(the note did not exist yet)"}
+                </pre>
+              </div>
+
+              <div className="flex flex-col h-full bg-page overflow-hidden">
+                <div className="p-2 border-b border-rule bg-sky-950/20 text-sky-300 text-xs font-semibold flex items-center justify-between">
+                  <span>Other device</span>
+                  <span className="text-[10px] text-sky-400/80 font-mono">INCOMING</span>
+                </div>
+                <pre className="flex-1 p-3 text-xs font-mono text-zinc-300 overflow-auto whitespace-pre-wrap selection:bg-sky-500/30">
+                  {versionText(activeFile, "remote")}
+                </pre>
+              </div>
+            </div>
+
+            <div className="h-44 border-t border-rule-2 bg-leaf flex flex-col">
+              <div className="px-4 py-2 border-b border-rule flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2 font-medium text-emerald-400">
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Final version (editable)</span>
+                </div>
+                <span className="text-zinc-500 text-[11px]">
+                  This is what the note will contain.
+                </span>
+              </div>
+              <textarea
+                value={activeChoice?.custom_content ?? ""}
+                onChange={(e) => write(activeFile.path, e.target.value)}
+                className="flex-1 p-3 text-xs font-mono bg-page text-white outline-none resize-none overflow-auto"
+                placeholder="Choose a version above, or write the final version here."
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="px-6 py-3 border-t border-rule-2 bg-page flex items-center justify-between">
+          <p className="text-xs text-zinc-400">
+            Nothing is changed until you apply. Your notes are never left with conflict markers in them.
+          </p>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onClose}
+              className="px-4 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-rule transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              id="btn-apply-resolutions"
+              onClick={() => onApplyResolutions([...choices.values()])}
+              disabled={left > 0}
+              className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 cursor-pointer active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <CheckCheck className="w-4 h-4" />
+              <span>Apply and finish</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

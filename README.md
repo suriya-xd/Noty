@@ -23,21 +23,34 @@ Noetic is an Obsidian-style note-taking app built with **Tauri v2 (Rust) + React
 
 ## Architecture
 
+One React app draws three layouts, picked by the kind of screen, over the same notes, sync and editor:
+
 ```
-React + CodeMirror 6 (UI)
-        │  Tauri commands
+src/
+ ├─ App.tsx           puts it together, and picks the layout
+ ├─ shells/           phone/, tablet/ and desktop/: only what differs between them
+ ├─ notes/            the open notes folder: files, order, pins, links between notes
+ ├─ editor/ canvas/   the note editor and the boards
+ ├─ sync/ account/    when and what to sync; sign-in and workspaces
+ ├─ rough-notes/      the inbox, filing and suggestions
+ ├─ android/          shared text and the home screen widgets
+ ├─ ui/ lib/          shared pieces that know nothing of notes
+ └─ platform/         the bridge to the backend, and the device
+        │  commands (src/platform/noeticBridge.ts)
         ▼
-Rust core (src-tauri/src)
+src-tauri/src/        the backend in the apps (Rust)
  ├─ fs_engine.rs      notes folder, files, assets
- ├─ git_engine.rs     libgit2: workspaces, save/upload/receive state machine
- ├─ merge.rs          line-level and canvas-card merging, conflict marks
+ ├─ git_engine/       libgit2: workspaces, sync, held notes, status
+ ├─ merge.rs          line-level and canvas-card merging
  ├─ github_auth.rs    GitHub device-flow sign-in, token refresh
  ├─ embeddings.rs     on-device ONNX embeddings + per-workspace vector index
- ├─ rough_notes.rs    inbox, filing, undo
- └─ background.rs     autosave / autosync triggers
+ ├─ rough_notes.rs    the inbox's files
+ └─ background.rs     the Android upload job
+dev-server/           the same commands for the browser (`npm run dev`), with the git CLI
+src-tauri/gen/android the Android app: widgets, shared text, the background job (Kotlin)
 ```
 
-The full design (state machine, sync rules, conflict handling, recovery) is in [SPEC.md](SPEC.md). CI builds desktop and Android on every push, and tagged releases publish installers.
+The full design (sync rules, conflict handling, recovery) is in [SPEC.md](SPEC.md). CI builds desktop and Android on every push, and tagged releases publish installers.
 
 ## How notes are stored and synced
 
@@ -67,16 +80,14 @@ npm run desktop:dev    # Tauri desktop app
 npm run build
 ```
 
+To install what the builds need first: `npm run setup:desktop` and `npm run setup:android` on Windows, `scripts/setup-toolchain.sh` on macOS and Linux.
+
 Tests:
 
 ```
-npm run test:workspaces   # workspace flow against a throwaway local repository
-npm run test:auth         # sign-in polling
-npm run test:wikilinks
-npm run test:canvas
-npm run test:blocks
-npm run test:rough        # rough notes: formatting, filing, undo, suggestions ranking
-npm run test:widgets      # what the Android pinned notes widget lists
+npm test                  # everything in tests/
+npm test -- links         # only the files whose name contains "links"
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 A build without the model still works, with suggestions turned off; a release build stops with a message asking for it. Suggestions aren't available in the browser dev mode, where a note can be chosen by name instead.

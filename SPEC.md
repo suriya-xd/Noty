@@ -1,7 +1,7 @@
 # Noetic — Technical Specification & MVP Architecture
 
 ## 1. System Overview
-Noetic is a cross-platform Markdown note-taking application (Windows, macOS, Android) built on **Tauri v2**, **React (Vite + Tailwind CSS)**, **CodeMirror 6**, and a **Rust (`git2`)** backend. One private GitHub repository per account (`noetic-notes`) is the single source of truth; see section 1.1.
+Noetic is a cross-platform Markdown note-taking application (Windows, macOS, Linux, Android) built on **Tauri v2**, **React (Vite + Tailwind CSS)**, **CodeMirror 6**, and a **Rust (`git2`)** backend. One private GitHub repository per account (`noetic-notes`) is the single source of truth; see section 1.1.
 
 ### 1.1 Storage and Workspaces
 - After sign-in the app finds or creates a private repository named `noetic-notes` in the user's account. The repository is fixed: the UI offers no way to pick or switch it.
@@ -9,92 +9,26 @@ Noetic is a cross-platform Markdown note-taking application (Windows, macOS, And
 - A **workspace** is a branch created from that empty commit and named by the user (spaces become dashes; `main` is reserved). The UI only ever says "workspace".
 - The local notes folder is one clone. Switching workspace commits (and, when online, uploads) the open one, then checks out the other. Incoming updates don't block a switch; they are combined the next time that workspace is saved or synced.
 - The first workspace created on a device adopts notes already in the folder; later workspaces start blank.
-- In the state definitions below, `origin/main` means the open workspace's branch on origin (`origin/<workspace>`).
 - Commands: `connect_vault` (link the folder, ensure `main`), `list_workspaces`, `create_workspace`, `switch_workspace`.
 
-## 2. Git Worktree State Machine
-> Section 4 is replacing this section. Save and Sync are already one **Sync now**, and the status shown is the one in 4.8.
+## 2. State
+Edits are written to disk 500ms after typing stops, without committing. Git's working tree and commit pointers are the only record of what is synced.
 
-Local edits are written directly to disk (debounced 500ms) without committing. Git's native working tree and commit pointers drive the UI state.
+- The backend works the state out from the working tree and the last fetched copy of the cloud; the UI refreshes it every 12 seconds without using the network.
+- It reports one state for the workspace (clean or with edits, level with, behind or ahead of the cloud), counts, and for each note whether it is edited, new, not uploaded, waiting for an update or in conflict. What the user is shown of that is in 4.8.
 
-### 2.1 State Definitions
-The Rust backend computes the repository state from the working tree and the last fetched `origin`; the UI refreshes it every 12 seconds without using the network:
+## 3. Backend commands
+The page reaches the backend only through `src/platform/noeticBridge.ts` and, for what needs the sign-in, `src/account/cloud.ts`. Two backends answer the same commands:
 
-1. **`CLEAN_SYNCED`**: Worktree clean, `HEAD == origin/main`
-   - UI: 🟢 "Up to date" | Save: Disabled | Sync: Disabled
-2. **`DIRTY_SYNCED`**: Worktree has modified/untracked files, `HEAD == origin/main`
-   - UI: 🟡 "Unsaved changes (N)" | Save: Active | Sync: Disabled
-3. **`CLEAN_BEHIND`**: Worktree clean, `HEAD < origin/main`
-   - UI: 🔵 "Out of sync (N incoming)" | Save: Disabled | Sync: Active
-4. **`DIRTY_BEHIND`**: Worktree dirty, `HEAD < origin/main`
-   - UI: 🟠 "Out of sync + Unsaved edits" | Save: Active (combines first; asks if the same note changed in both places) | Sync: Active
-5. **`AHEAD_OFFLINE`**: Worktree clean/dirty, `HEAD > origin/main` (Committed while offline)
-   - UI: 🟣 "Saved locally (Offline)" | Save/Push: Active when online
+- `src-tauri/src/lib.rs` in the apps. The payloads are in `models.rs`; `src/platform/types.ts` mirrors them.
+- `dev-server/commands.ts` in the browser, for development.
 
----
-
-## 3. Rust Tauri Commands (`src-tauri/src/git_engine.rs`)
-
-### 3.1 Data Structures
-```rust
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
-pub enum SyncState {
-    CleanSynced,
-    DirtySynced,
-    CleanBehind,
-    DirtyBehind,
-    AheadOffline,
-}
-
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
-pub struct FileStatus {
-    pub path: String,
-    pub is_modified: bool,      // Local worktree modified (• badge)
-    pub is_untracked: bool,     // New local file (+ badge)
-    pub has_remote_update: bool // Changed between HEAD and origin/main (↓ badge)
-}
-
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
-pub struct RepoStatusPayload {
-    pub state: SyncState,
-    pub dirty_count: usize,
-    pub behind_count: usize,
-    pub ahead_count: usize,
-    pub files: Vec<FileStatus>,
-}
-
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
-pub struct ConflictHunk {
-    pub base_lines: String,
-    pub local_lines: String,
-    pub remote_lines: String,
-}
-
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
-pub struct ConflictFile {
-    pub path: String,
-    pub base_content: String,   // Content before either change
-    pub local_content: String,  // Content on this device
-    pub remote_content: String, // Content in the cloud copy
-    pub local_deleted: bool,
-    pub remote_deleted: bool,
-    pub hunks: Vec<ConflictHunk>,
-}
-```
-
-### 3.2 Core Commands
-- `get_repo_status(repo_path: String) -> Result<RepoStatusPayload, String>`
-- `fetch_remote(repo_path: String) -> Result<RepoStatusPayload, String>`
-- `sync_now(repo_path: String) -> Result<SyncResult, String>`
-- `resolve_conflicts(repo_path: String, resolutions: Vec<ConflictResolution>) -> Result<RepoStatusPayload, String>`
-- `read_file_content(file_path: String) -> Result<String, String>`
-- `write_file_content(file_path: String, content: String) -> Result<(), String>`
-- `list_vault_files(repo_path: String) -> Result<Vec<VaultEntry>, String>`
+Every command takes the notes folder as `vault_path`, and other paths relative to it, with `/` between folders on every system.
 
 ---
 
 ## 4. Autosave and Autosync (steps 1 to 4 of 4.11 are built)
-Replaces manual Save and Sync. Decided 2026-11-25. Where this differs from section 2, this section is the target.
+Decided 2026-11-25.
 
 ### 4.1 Saving and uploading
 - Typing is still written to disk after 500ms. A commit, then an upload, happens **on leave**: closing a note, backgrounding or leaving the app, or switching workspace.
@@ -128,11 +62,11 @@ Replaces manual Save and Sync. Decided 2026-11-25. Where this differs from secti
 - Before an automatic merge rewrites a note, this device's version is kept locally so the merge can be undone from the app. The open note shows "Combined with changes from another device" with Undo and Keep; undo is offered only while the note is still as the merge left it.
 - Neighbouring lines changed on both sides, with no unchanged line between them, count as the same lines (a conflict).
 - Held notes and pre-merge versions are kept per workspace in `.git/noetic/held-<workspace>.json` and `merged-<workspace>.json`, so they never sync.
-- Checkout is never forced, and commits made on a device are never dropped.
+- A sync never forces a checkout, and commits made on a device are never dropped.
 
 ### 4.4 Conflicts
 - This device's version stays on disk, the note gets a badge, and everything else keeps syncing. Tapping the badge opens the resolver; it never opens by itself.
-- A conflicted note is **held**: the merge commit takes the cloud version of that path, and this device's version is stored in a local ref and left out of later commits until resolved. Uploading it would replace the other device's version unseen.
+- A conflicted note is **held**: the merge commit takes the cloud version of that path, and this device's version stays on disk and out of later commits until resolved. Uploading it would replace the other device's version unseen.
 - Held versions are per workspace and survive a restart and a workspace switch.
 
 ### 4.5 The open note
@@ -155,8 +89,8 @@ Replaces manual Save and Sync. Decided 2026-11-25. Where this differs from secti
 
 ### 4.9 Safety
 - One queue runs every commit, fetch, merge, upload and workspace switch, one at a time. The Android job uses the same lock.
-- A Git lock file left by a crash is removed on start, only when no sync is running.
-- Names differing only by capital letters trigger a warning, since macOS usually treats them as one file.
+- A Git lock file left by a crash is removed by the next operation once it is over a minute old.
+- Not built yet: a warning for names differing only by capital letters, which macOS usually treats as one file.
 
 ### 4.10 Rollout
 - Every device is updated before autosync is turned on; builds from before commit `0435f5b` can drop local commits and can't be changed remotely.
@@ -171,7 +105,7 @@ Replaces manual Save and Sync. Decided 2026-11-25. Where this differs from secti
 
 The version check (4.10) ships with step 1. Autosave is not turned on before step 2 is done.
 
-The dev-server backend (`vite-noetic-plugin.ts`) follows step 2 with git's own merge: it holds conflicts the same way, but merges a canvas by line, doesn't hold updates to the open note and can't undo merges.
+The dev-server backend follows step 2 with git's own merge: it holds conflicts the same way, but merges a canvas by line, doesn't hold updates to the open note and can't undo merges.
 
 ---
 

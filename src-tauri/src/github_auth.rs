@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-pub const DEFAULT_CLIENT_ID: &str = "Ov23liegRfd4WTYsq3Cf";
+const CLIENT_ID: &str = "Ov23liegRfd4WTYsq3Cf";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceCodeResponse {
@@ -15,8 +15,6 @@ pub struct DeviceCodeResponse {
 pub struct DeviceTokenResponse {
     pub status: String, // "approved" | "pending" | "slow_down" | "expired" | "denied" | "error"
     pub access_token: Option<String>,
-    pub token_type: Option<String>,
-    pub scope: Option<String>,
     pub interval: Option<u64>,
     pub error_description: Option<String>,
     /// Present when GitHub issues expiring tokens (they last 8 hours). Exchanged for a new access
@@ -36,8 +34,6 @@ impl DeviceTokenResponse {
         DeviceTokenResponse {
             status: status.to_string(),
             access_token: None,
-            token_type: None,
-            scope: None,
             interval,
             error_description,
             refresh_token: None,
@@ -53,8 +49,6 @@ impl DeviceTokenResponse {
         DeviceTokenResponse {
             status: "approved".to_string(),
             access_token: Some(token.to_string()),
-            token_type: text("token_type"),
-            scope: text("scope"),
             interval: None,
             error_description: None,
             refresh_token: text("refresh_token").filter(|t| !t.is_empty()),
@@ -96,14 +90,10 @@ fn post_form(url: &str, form: &[(&str, &str)]) -> Result<serde_json::Value, Stri
     }
 }
 
-pub fn start_device_flow(client_id: Option<String>) -> Result<DeviceCodeResponse, String> {
-    let cid = client_id
-        .filter(|c| !c.trim().is_empty())
-        .unwrap_or_else(|| DEFAULT_CLIENT_ID.to_string());
-
+pub fn start_device_flow() -> Result<DeviceCodeResponse, String> {
     let v = post_form(
         "https://github.com/login/device/code",
-        &[("client_id", cid.as_str()), ("scope", "repo,read:user,user:email")],
+        &[("client_id", CLIENT_ID), ("scope", "repo,read:user,user:email")],
     )?;
 
     if let Some(err) = v.get("error").and_then(|e| e.as_str()) {
@@ -124,17 +114,12 @@ pub fn start_device_flow(client_id: Option<String>) -> Result<DeviceCodeResponse
 }
 
 pub fn poll_device_token(
-    client_id: Option<String>,
     device_code: String,
 ) -> Result<DeviceTokenResponse, String> {
-    let cid = client_id
-        .filter(|c| !c.trim().is_empty())
-        .unwrap_or_else(|| DEFAULT_CLIENT_ID.to_string());
-
     let v = post_form(
         "https://github.com/login/oauth/access_token",
         &[
-            ("client_id", cid.as_str()),
+            ("client_id", CLIENT_ID),
             ("device_code", device_code.as_str()),
             ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
         ],
@@ -179,17 +164,12 @@ pub fn poll_device_token(
 /// accepted (unused for six months, or revoked) and only signing in again helps. `Err` is a
 /// network or server problem: the saved sign-in is still good and should be kept.
 pub fn refresh_access_token(
-    client_id: Option<String>,
     refresh_token: String,
 ) -> Result<DeviceTokenResponse, String> {
-    let cid = client_id
-        .filter(|c| !c.trim().is_empty())
-        .unwrap_or_else(|| DEFAULT_CLIENT_ID.to_string());
-
     let v = post_form(
         "https://github.com/login/oauth/access_token",
         &[
-            ("client_id", cid.as_str()),
+            ("client_id", CLIENT_ID),
             ("grant_type", "refresh_token"),
             ("refresh_token", refresh_token.trim()),
         ],

@@ -114,7 +114,6 @@ class GalleryWidgetService : RemoteViewsService() {
         R.id.noetic_item_root,
         Intent()
           .putExtra(MainActivity.EXTRA_PATH, item.path)
-          .putExtra(MainActivity.EXTRA_IS_FOLDER, item.kind == "folder")
       )
       return views
     }

@@ -46,8 +46,6 @@ if ($ndkDir -and (Test-Path $ndkDir)) {
 if (Get-Command rustup -ErrorAction SilentlyContinue) {
     Write-Host "`n>>> Adding Rust Android cross-compilation targets..." -ForegroundColor Cyan
     rustup target add aarch64-linux-android
-    rustup target add armv7-linux-androideabi
-    rustup target add x86_64-linux-android
     Write-Host "[OK] Rust Android targets configured." -ForegroundColor Green
 } else {
     Write-Host "[!] rustup not found in PATH to register Android targets." -ForegroundColor Yellow

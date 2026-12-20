@@ -8,7 +8,7 @@
 //!   into chunks by heading section, and a note is embedded again only when its content hash
 //!   changes. A different model rebuilds the whole index. Canvases, images and the inbox are left out.
 //! - A note's score is its best-matching chunk. The page ranks notes with the links hierarchy
-//!   (src/utils/roughSuggestions.ts).
+//!   (src/rough-notes/roughSuggestions.ts).
 //! - Each filing choice is logged locally (rough note vector → chosen note) for later re-ranking.
 
 use std::collections::{BTreeMap, HashMap};
@@ -26,10 +26,6 @@ const DIM: usize = 384;
 const MAX_TOKENS: usize = 256;
 /// Sections longer than this are split, so their end isn't lost to the token limit.
 const MAX_CHUNK_CHARS: usize = 1200;
-/// Texts embedded in one run of the model. One: the quantized model scales its numbers across a
-/// whole batch, so padding a text next to others would change its vector slightly, and the same
-/// vault would rank differently depending on what was embedded with what.
-const BATCH: usize = 1;
 
 // ---------------------------------------------------------------------------
 // Tokenizer: BERT's uncased WordPiece, as the model was trained with
@@ -212,46 +208,38 @@ fn engine() -> Result<&'static Mutex<Engine>, String> {
 }
 
 /// One unit-length vector per text: the mean of the model's token outputs.
+///
+/// The texts go through the model one at a time. The quantized model scales its numbers across
+/// everything in a run, so a text's vector would depend on what it was embedded with, and the same
+/// notes could rank differently.
 pub fn embed(texts: &[String]) -> Result<Vec<Vec<f32>>, String> {
-    use ort::value::Tensor;
     let mut engine = engine()?.lock().unwrap_or_else(|e| e.into_inner());
+    texts.iter().map(|text| embed_one(&mut engine, text)).collect()
+}
+
+fn embed_one(engine: &mut Engine, text: &str) -> Result<Vec<f32>, String> {
+    use ort::value::Tensor;
     let failed = |e: ort::Error| format!("The suggestions model failed: {}", e);
-    let mut out = Vec::with_capacity(texts.len());
-    for batch in texts.chunks(BATCH) {
-        let encoded: Vec<Vec<i64>> = batch.iter().map(|t| engine.tokenizer.encode(t)).collect();
-        let len = encoded.iter().map(Vec::len).max().unwrap_or(2);
-        let rows = encoded.len();
-        let mut ids = vec![0i64; rows * len];
-        let mut mask = vec![0i64; rows * len];
-        for (r, e) in encoded.iter().enumerate() {
-            ids[r * len..r * len + e.len()].copy_from_slice(e);
-            mask[r * len..r * len + e.len()].iter_mut().for_each(|m| *m = 1);
-        }
-        let shape = [rows as i64, len as i64];
-        let mut feed: Vec<(std::borrow::Cow<str>, ort::session::SessionInputValue)> = Vec::new();
-        for name in engine.inputs.clone() {
-            let data = match name.as_str() {
-                "input_ids" => ids.clone(),
-                "attention_mask" => mask.clone(),
-                _ => vec![0i64; rows * len], // token_type_ids
-            };
-            feed.push((name.into(), Tensor::from_array((shape, data)).map_err(failed)?.into()));
-        }
-        let outputs = engine.session.run(feed).map_err(failed)?;
-        let (out_shape, values) = outputs[0].try_extract_tensor::<f32>().map_err(failed)?;
-        let dim = *out_shape.last().unwrap_or(&(DIM as i64)) as usize;
-        for (r, e) in encoded.iter().enumerate() {
-            let mut v = vec![0f32; dim];
-            for t in 0..e.len() {
-                let row = &values[(r * len + t) * dim..(r * len + t + 1) * dim];
-                v.iter_mut().zip(row).for_each(|(a, b)| *a += b);
-            }
-            let norm = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-12);
-            v.iter_mut().for_each(|x| *x /= norm);
-            out.push(v);
-        }
+    let ids = engine.tokenizer.encode(text);
+    let len = ids.len();
+    let mut feed: Vec<(std::borrow::Cow<str>, ort::session::SessionInputValue)> = Vec::new();
+    for name in engine.inputs.clone() {
+        let data = match name.as_str() {
+            "input_ids" => ids.clone(),
+            "attention_mask" => vec![1i64; len],
+            _ => vec![0i64; len], // token_type_ids
+        };
+        feed.push((name.into(), Tensor::from_array(([1, len as i64], data)).map_err(failed)?.into()));
     }
-    Ok(out)
+    let outputs = engine.session.run(feed).map_err(failed)?;
+    let (_, values) = outputs[0].try_extract_tensor::<f32>().map_err(failed)?;
+    let mut v = vec![0f32; DIM];
+    for token in values.chunks_exact(DIM) {
+        v.iter_mut().zip(token).for_each(|(a, b)| *a += b);
+    }
+    let norm = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-12);
+    v.iter_mut().for_each(|x| *x /= norm);
+    Ok(v)
 }
 
 // ---------------------------------------------------------------------------
@@ -436,15 +424,11 @@ fn save(file: &Path, notes: &BTreeMap<String, LoadedNote>) -> Result<(), String>
     std::fs::rename(&tmp, file).map_err(failed)
 }
 
-/// The Markdown notes of the folder (relative paths), as the notes list shows them: hidden
-/// folders (the inbox, git) and the assets folder left out.
+/// The Markdown notes in the notes list (relative paths), without the assets folder.
 fn markdown_notes(root: &Path) -> Vec<String> {
     walkdir::WalkDir::new(root)
         .into_iter()
-        .filter_entry(|e| {
-            let name = e.file_name().to_string_lossy();
-            e.depth() == 0 || !(name.starts_with('.') || name == "node_modules" || (e.depth() == 1 && name.eq_ignore_ascii_case("assets")))
-        })
+        .filter_entry(|e| crate::fs_engine::is_listed(e) && !(e.depth() == 1 && e.file_name().eq_ignore_ascii_case("assets")))
         .flatten()
         .filter(|e| e.file_type().is_file() && e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("md")))
         .filter_map(|e| e.path().strip_prefix(root).ok().map(|p| p.to_string_lossy().replace('\\', "/")))

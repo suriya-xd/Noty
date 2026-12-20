@@ -3,12 +3,11 @@
 # ============================================================================
 Write-Host ">>> Building Noetic Desktop Production Release..." -ForegroundColor Cyan
 
-# 1. Build frontend bundle
-Write-Host ">>> Building frontend with Vite..." -ForegroundColor Cyan
+# 1. Fetch what is built into the app
+Write-Host ">>> Fetching the suggestions model..." -ForegroundColor Cyan
 node scripts/fetch-model.mjs
-npm run build
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "[!] Frontend build failed." -ForegroundColor Red
+    Write-Host "[!] Couldn't fetch the model." -ForegroundColor Red
     exit 1
 }
 
