@@ -52,12 +52,10 @@ pub fn resolve_in_vault(root: &Path, rel: &str) -> Result<PathBuf, String> {
     Ok(full)
 }
 
-/// The same check for a full path (the page builds these as `<notes folder>/<relative path>`).
-pub fn resolve_full_in_vault(root: &Path, full_path: &str) -> Result<PathBuf, String> {
-    let rel = Path::new(full_path)
-        .strip_prefix(root)
-        .map_err(|_| OUTSIDE_VAULT.to_string())?;
-    resolve_in_vault(root, &rel.to_string_lossy())
+/// Whether the notes list shows an entry: hidden files and a project's build folders are left out.
+pub fn is_listed(entry: &walkdir::DirEntry) -> bool {
+    let name = entry.file_name().to_string_lossy();
+    entry.depth() == 0 || !(name.starts_with('.') || ["node_modules", "dist", "target"].contains(&name.as_ref()))
 }
 
 pub fn list_vault_files(vault_path: &str) -> Result<Vec<VaultEntry>, String> {
@@ -68,11 +66,7 @@ pub fn list_vault_files(vault_path: &str) -> Result<Vec<VaultEntry>, String> {
 
     let mut entries = Vec::new();
 
-    for entry in WalkDir::new(root).into_iter().filter_entry(|e| {
-        let name = e.file_name().to_string_lossy();
-        // Ignore .git, node_modules, hidden files
-        !name.starts_with('.') && name != "node_modules" && name != "dist" && name != "target"
-    }) {
+    for entry in WalkDir::new(root).into_iter().filter_entry(is_listed) {
         let entry = match entry {
             Ok(e) => e,
             Err(_) => continue,
@@ -116,13 +110,13 @@ pub fn list_vault_files(vault_path: &str) -> Result<Vec<VaultEntry>, String> {
     Ok(entries)
 }
 
-pub fn read_file_content(vault_path: &str, full_path: &str) -> Result<String, String> {
-    let path = resolve_full_in_vault(Path::new(vault_path), full_path)?;
+pub fn read_file_content(vault_path: &str, rel_path: &str) -> Result<String, String> {
+    let path = resolve_in_vault(Path::new(vault_path), rel_path)?;
     std::fs::read_to_string(path).map_err(|e| format!("Failed to read file: {}", e))
 }
 
-pub fn write_file_content(vault_path: &str, full_path: &str, content: &str) -> Result<(), String> {
-    let path = resolve_full_in_vault(Path::new(vault_path), full_path)?;
+pub fn write_file_content(vault_path: &str, rel_path: &str, content: &str) -> Result<(), String> {
+    let path = resolve_in_vault(Path::new(vault_path), rel_path)?;
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
@@ -202,7 +196,6 @@ pub fn init_or_open_vault(vault_path_opt: Option<String>) -> Result<VaultInfo, S
         git2::Repository::init(p).map_err(|e| format!("Failed to set up the notes folder: {}", e))?;
     }
 
-    let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("Noetic").to_string();
     let remote_url = if let Ok(repo) = git2::Repository::open(p) {
         repo.find_remote("origin")
             .ok()
@@ -213,8 +206,6 @@ pub fn init_or_open_vault(vault_path_opt: Option<String>) -> Result<VaultInfo, S
 
     Ok(VaultInfo {
         path: path_str,
-        name,
-        is_git_repo: true,
         remote_url,
     })
 }
@@ -250,8 +241,6 @@ mod tests {
         let root = temp_vault("inside");
         assert_eq!(resolve_in_vault(&root, "notes/a.md").unwrap(), root.join("notes/a.md"));
         assert_eq!(resolve_in_vault(&root, "./new folder/deep/b.md").unwrap(), root.join("new folder/deep/b.md"));
-        let full = format!("{}/notes/a.md", root.display());
-        assert_eq!(resolve_full_in_vault(&root, &full).unwrap(), root.join("notes/a.md"));
     }
 
     #[test]
@@ -260,9 +249,6 @@ mod tests {
         for bad in ["", ".", "../x.md", "notes/../../x.md", "/etc/passwd", ".git/config", "notes/.GIT/x", ".git./config"] {
             assert!(resolve_in_vault(&root, bad).is_err(), "{:?} should be refused", bad);
         }
-        assert!(resolve_full_in_vault(&root, "/etc/passwd").is_err());
-        assert!(resolve_full_in_vault(&root, &format!("{}/../x", root.display())).is_err());
-        assert!(resolve_full_in_vault(&root, &root.to_string_lossy()).is_err());
     }
 
     #[cfg(unix)]

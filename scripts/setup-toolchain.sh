@@ -26,7 +26,7 @@ fi
 # 3. Android Targets (for mobile build)
 if command -v rustup >/dev/null 2>&1; then
     echo ">>> Registering Rust Android targets..."
-    rustup target add aarch64-linux-android x86_64-linux-android armv7-linux-androideabi
+    rustup target add aarch64-linux-android
 fi
 
 # 4. Install npm packages

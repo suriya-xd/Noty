@@ -10,7 +10,7 @@ Source of truth: `src/index.css` (tokens and rules), `src/fonts.css` (bundled fo
 
 ## 1. How the theme is applied
 
-`App.tsx` picks one of three layouts with `pickLayout()` (`src/utils/layoutMode.ts`), in this order:
+`App.tsx` picks one of three layouts with `pickLayout()` (`src/platform/layoutMode.ts`), in this order:
 
 - **tablet**: a coarse pointer (touch), a screen whose short side is at least 600px, and a window
   at least 600px wide;
@@ -29,8 +29,7 @@ The theme works in two layers:
 | Chrome | `@theme static` (the defaults) | Neutral graphite, with Tailwind's saturated accents left untouched |
 | Note page | `.m-paper` | Warm "night paper": brown-black page, old-paper text, re-tinted accents |
 
-`.m-paper` wraps the note editor in `MobileShell.tsx` and in `App.tsx` on desktop (not for
-canvases), and the writing area in `RoughNotesScreen.tsx`. Anything inside it gets the paper palette. Anything outside keeps the
+`.m-paper` wraps the note editor in `NotePage.tsx` on every layout (not for canvases), and the writing area in `RoughNotesScreen.tsx`. Anything inside it gets the paper palette. Anything outside keeps the
 graphite chrome.
 
 ## 2. Colour tokens
@@ -74,7 +73,7 @@ bright. Each hue has one job:
 | `red` | Destructive actions (`bg-red-500/90` confirm buttons), validation errors |
 | `orange` | Sync conflicts (`bg-orange-500` with an `orange-500/30` ring) |
 
-Sync status follows the `TONE` map in `MobileShell.tsx`:
+Sync status follows the `TONE` map in `src/sync/syncLook.ts`:
 `text-<hue>-400`, a `bg-<hue>-400` dot, a `bg-<hue>-500/10 border-<hue>-500/25 text-<hue>-300` chip.
 Copy that recipe for new status chips.
 
@@ -128,7 +127,6 @@ the first paint does not wait for the network and works offline.
 | **Literata** | Note text in the editor (desktop and phone), and every `.font-headline` heading. Also opt-in via `.font-serif-page`. Optical sizing on, `letter-spacing: -0.005em` |
 | **JetBrains Mono** | Inline code and code blocks in the editor, file suffixes |
 
-Outfit, the desktop's old heading face, is gone.
 
 Editor type on phones (`.m-shell .cm-editor`):
 
@@ -162,7 +160,7 @@ the lines on a notebook page.
 
 ## 5. Shape and elevation
 
-- Bottom sheets (`Sheet` in `mobileUi.tsx`): `bg-leaf`, `border-t border-rule-2`, `rounded-t-[28px]`,
+- Bottom sheets (`Sheet` in `src/ui/touch/touchUi.tsx`): `bg-leaf`, `border-t border-rule-2`, `rounded-t-[28px]`,
   shadow `0 -16px 48px rgba(0,0,0,0.5)`, max height 85dvh, a 40×4px `bg-rule-2` grabber.
 - Shared desktop modals become bottom sheets under 768px (`.app-modal-panel`): 24px top radius,
   92dvh max height.
@@ -179,7 +177,7 @@ the lines on a notebook page.
 Rule: **everything moves, nothing fades**, on desktop as on the phone. Screens slide in from the side
 they are swiped back to, sheets rise from the edge they are pulled down to, menus drop from what
 opened them and dialogs rise into place. Gestures set position from script
-(`gestures.tsx`). The keyframes only cover the first frames of something opened by a tap.
+(`src/ui/touch/gestures.tsx`). The keyframes only cover the first frames of something opened by a tap.
 
 All of it shares one easing, `--m-settle: cubic-bezier(0.22, 1, 0.36, 1)` (declared on `:root`), a
 fast start that settles gently once the finger or pointer lets go.
@@ -220,7 +218,7 @@ installed. Don't bring them back.)
 
 ## 8. Tablet layout
 
-`TabletShell` (`src/components/tablet/`) is a writing desk: touch-first and wide, with the same
+`TabletShell` (`src/shells/tablet/`) is a writing desk: touch-first and wide, with the same
 tokens, paper, cloth spines and accent meanings as the phone and desktop. Only its layout and sizes
 are its own.
 
@@ -233,7 +231,7 @@ are its own.
   that edge. Opening a note or pressing Back closes the drawer.
 - **The shelf** shows the workspace name as a 26px `font-headline` title with its counts beneath,
   then Home, All notes and Inbox (with a count), then Pinned, then **Notebooks** (top folders, each
-  with its cloth spine, `clothStyle()` in `src/components/spines.ts`, and its note count). Last come
+  with its cloth spine, `clothStyle()` in `src/ui/spines.ts`, and its note count). Last come
   the sync chip, Settings and the screen's one primary button, **Rough note**.
 - **Where you are** is marked the same way on the shelf and in the index: a raised `leaf-2` fill
   and a 3px `sky-400` ribbon at the row's left edge, like a bookmark.

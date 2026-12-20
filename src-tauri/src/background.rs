@@ -34,7 +34,7 @@ pub fn remember_open_note(note: Option<&str>) {
 }
 
 fn upload(data_dir: &str) -> jint {
-    crate::certificates_ready();
+    crate::android_certificates::certificates_ready();
     let vault = VAULT
         .lock()
         .ok()

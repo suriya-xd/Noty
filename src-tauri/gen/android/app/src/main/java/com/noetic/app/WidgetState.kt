@@ -10,7 +10,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * What the home screen widgets show, handed over by the page (src/utils/androidWidgets.ts)
+ * What the home screen widgets show, handed over by the page (src/android/androidHandoff.ts)
  * whenever the notes folder, the workspace or its pins change: kept here so the widgets work while
  * the app is closed.
  */
@@ -59,7 +59,7 @@ object WidgetState {
 
   /**
    * Saves a pending rough note into the workspace's inbox, in the same form as the app's own
-   * (`newRoughNote` and `serializeRoughNote` in src/utils/roughNotes.ts). The inbox is already
+   * (`newRoughNote` and `serializeRoughNote` in src/rough-notes/roughNotes.ts). The inbox is already
    * left out of git: the app adds it to `.git/info/exclude` when it opens the notes folder.
    */
   fun saveRoughNote(state: State, text: String, now: Date = Date()): File {

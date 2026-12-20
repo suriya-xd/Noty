@@ -1,14 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-pub enum SyncState {
-    CleanSynced,
-    DirtySynced,
-    CleanBehind,
-    DirtyBehind,
-    AheadOffline,
-}
-
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct FileStatus {
     pub path: String,
@@ -26,7 +17,6 @@ pub struct FileStatus {
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct RepoStatusPayload {
-    pub state: SyncState,
     pub dirty_count: usize,
     pub behind_count: usize,
     pub ahead_count: usize,
@@ -36,18 +26,8 @@ pub struct RepoStatusPayload {
     pub other_workspaces_not_uploaded: Vec<String>,
     /// The open workspace (a branch). Empty until one is created or chosen.
     pub branch: String,
-    pub remote_name: Option<String>,
     pub remote_url: Option<String>,
     pub files: Vec<FileStatus>,
-    pub last_synced_at: Option<String>,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct ConflictHunk {
-    pub id: String,
-    pub base_lines: String,
-    pub local_lines: String,
-    pub remote_lines: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -60,14 +40,12 @@ pub struct ConflictFile {
     pub remote_deleted: bool,   // Deleted on another device
     /// Which cloud version was shown, so a newer one is never resolved unseen.
     pub remote_id: String,
-    pub hunks: Vec<ConflictHunk>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct SyncResult {
     pub success: bool,
     pub message: String,
-    pub state: SyncState,
     /// Notes waiting for a version to be chosen. The resolver opens only when the user asks.
     pub conflicts: Vec<ConflictFile>,
     /// Things worth telling the user, such as a deleted note that came back.
@@ -96,19 +74,7 @@ pub struct VaultEntry {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct VaultInfo {
     pub path: String,
-    pub name: String,
-    pub is_git_repo: bool,
     pub remote_url: Option<String>,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct VaultConfig {
-    pub vault_path: String,
-    pub remote_url: Option<String>,
-    pub branch: String,
-    pub user_name: Option<String>,
-    pub user_email: Option<String>,
-    pub has_token: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -116,11 +82,4 @@ pub struct WorkspaceList {
     /// The open workspace; `None` until one is created or chosen.
     pub current: Option<String>,
     pub workspaces: Vec<String>,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct VaultConfigInput {
-    pub user_name: Option<String>,
-    pub user_email: Option<String>,
-    pub github_token: Option<String>,
 }

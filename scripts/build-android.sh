@@ -26,11 +26,8 @@ echo ">>> Fetching the suggestions model and ONNX Runtime for Android..."
 node scripts/fetch-model.mjs
 node scripts/fetch-onnxruntime-android.mjs
 
-echo ">>> Building frontend..."
-npm run build
-
 echo ">>> Building Android APK (aarch64)..."
-npx tauri android build --apk --target aarch64-linux-android
+npx tauri android build --apk --target aarch64
 
 # Gradle names its output app-<abi>-<type>.apk; keep a copy under the app's own name.
 APK_DIR="src-tauri/gen/android/app/build/outputs/apk"

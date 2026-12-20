@@ -1,0 +1,181 @@
+import { useState } from "react";
+import type { FC } from "react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Cloud, Smartphone } from "lucide-react";
+import { plural } from "../../lib/plural";
+import { useBackLayer } from "../../platform/backNavigation";
+import type { ConflictFile, ConflictResolution } from "../../platform/types";
+import { useConflictChoices, versionText } from "../../sync/useConflictChoices";
+import type { Side } from "../../sync/useConflictChoices";
+
+interface MobileConflictViewProps {
+  conflicts: ConflictFile[];
+  onClose: () => void;
+  onApplyResolutions: (resolutions: ConflictResolution[]) => void;
+}
+
+export const MobileConflictView: FC<MobileConflictViewProps> = ({ conflicts, onClose, onApplyResolutions }) => {
+  useBackLayer(true, onClose);
+  const [index, setIndex] = useState(0);
+  const { choices, left, choose, chooseAll } = useConflictChoices(conflicts);
+
+  const current = conflicts[index];
+  const choice = choices.get(current.path)?.resolution_type;
+  const many = conflicts.length > 1;
+
+  const chooseAndStep = (side: Side) => {
+    choose(current, side);
+    // Step to the next unresolved file so a multi-file merge is a series of single taps.
+    const next = conflicts.findIndex((f, i) => i !== index && !choices.has(f.path));
+    if (next !== -1) setIndex(next);
+  };
+
+  const versions: { id: Side; label: string; keep: string; icon: typeof Cloud; accent: string; ring: string }[] = [
+    {
+      id: "local",
+      label: "On this device",
+      keep: "Keep mine",
+      icon: Smartphone,
+      accent: "text-amber-400",
+      ring: "border-amber-400",
+    },
+    {
+      id: "remote",
+      label: "From another device",
+      keep: "Keep the other",
+      icon: Cloud,
+      accent: "text-sky-400",
+      ring: "border-sky-400",
+    },
+  ];
+
+  return (
+    <div className="m-shell fixed inset-0 z-50 bg-page text-ink flex flex-col m-screen-in">
+      <header className="pt-safe border-b border-rule shrink-0">
+        <div className="h-14 px-1.5 flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close without resolving"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-soft active:bg-rule"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="flex-1 min-w-0 px-2">
+            <h1 className="text-[16px] font-semibold text-ink-hi leading-tight">Resolve conflicts</h1>
+            <p className="text-[12px] text-soft leading-tight mt-0.5">
+              {left === 0 ? "All files decided" : `${left} of ${conflicts.length} left to decide`}
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4">
+        <p className="text-[15px] leading-relaxed text-soft">
+          This note changed both here and on another device. Choose the version to keep.
+        </p>
+
+        <div className="flex items-center gap-1">
+          {many && (
+            <button
+              type="button"
+              aria-label="Previous file"
+              disabled={index === 0}
+              onClick={() => setIndex(index - 1)}
+              className="w-11 h-11 rounded-full flex items-center justify-center text-soft active:bg-rule disabled:opacity-30"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          )}
+          <div className="flex-1 min-w-0 text-center">
+            <p className="font-mono text-[14px] text-ink-hi truncate">{current.path}</p>
+            {many && (
+              <p className="text-[12px] text-soft">
+                File {index + 1} of {conflicts.length}
+              </p>
+            )}
+          </div>
+          {many && (
+            <button
+              type="button"
+              aria-label="Next file"
+              disabled={index >= conflicts.length - 1}
+              onClick={() => setIndex(index + 1)}
+              className="w-11 h-11 rounded-full flex items-center justify-center text-soft active:bg-rule disabled:opacity-30"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+
+        {versions.map((v) => {
+          const selected = choice === v.id;
+          return (
+            <section
+              key={v.id}
+              className={`rounded-2xl bg-leaf border-2 overflow-hidden transition-colors ${
+                selected ? v.ring : "border-rule"
+              }`}
+            >
+              <div className="px-4 pt-3.5 pb-2 flex items-center gap-2">
+                <v.icon className={`w-4 h-4 ${v.accent}`} />
+                <h2 className="text-[14px] font-semibold text-ink-hi">{v.label}</h2>
+              </div>
+              <pre className="mx-4 rounded-xl bg-page border border-rule p-3 font-mono text-[13px] leading-relaxed text-ink-2 whitespace-pre-wrap break-words max-h-52 overflow-y-auto select-text">
+                {versionText(current, v.id) || "(empty file)"}
+              </pre>
+              <div className="p-4">
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => chooseAndStep(v.id)}
+                  className={`w-full h-12 rounded-xl text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors ${
+                    selected ? "bg-ink-hi text-page" : "bg-rule text-ink-hi active:bg-rule-2"
+                  }`}
+                >
+                  {selected && <Check className="w-4 h-4" />}
+                  <span>{selected ? `Keeping ${v.id === "local" ? "mine" : "the other"}` : v.keep}</span>
+                </button>
+              </div>
+            </section>
+          );
+        })}
+
+        {many && (
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => chooseAll("local")}
+              className="flex-1 h-11 rounded-xl border border-rule-2 text-[14px] font-medium text-ink-2 active:bg-leaf"
+            >
+              Keep mine for all
+            </button>
+            <button
+              type="button"
+              onClick={() => chooseAll("remote")}
+              className="flex-1 h-11 rounded-xl border border-rule-2 text-[14px] font-medium text-ink-2 active:bg-leaf"
+            >
+              Keep the other for all
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="shrink-0 border-t border-rule bg-leaf pb-safe">
+        <div className="p-3 max-w-xl mx-auto">
+          <button
+            type="button"
+            disabled={left > 0}
+            onClick={() => onApplyResolutions([...choices.values()])}
+            className="w-full h-[52px] rounded-xl bg-sky-500 text-on-accent text-[16px] font-semibold active:bg-sky-400 disabled:bg-rule disabled:text-soft"
+          >
+            {left > 0
+              ? many
+                ? `Choose for ${plural(left, "more file")}`
+                : "Choose a version to continue"
+              : "Apply and finish"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

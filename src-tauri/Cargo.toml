@@ -14,7 +14,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 # protocol-asset: images in notes are shown straight from the notes folder via convertFileSrc
-# (see resolveImageUrl in src/services/noeticBridge.ts and init_or_open_vault in src/lib.rs).
+# (see resolveImageUrl in src/platform/noeticBridge.ts and init_or_open_vault in src/lib.rs).
 tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
@@ -52,7 +52,7 @@ git2 = { version = "0.19", default-features = false, features = ["https", "vendo
 [target.'cfg(target_os = "android")'.dependencies]
 git2 = { version = "0.19", default-features = false, features = ["https", "vendored-openssl"] }
 # The same libgit2 and OpenSSL that git2 builds (Cargo shares them), used directly to give git's
-# OpenSSL the system's trusted certificates (trust_android_system_certificates in src/lib.rs).
+# OpenSSL the system's trusted certificates (src/android_certificates.rs).
 libgit2-sys = "0.17"
 openssl-sys = "0.9"
 # Called by the background job (src/background.rs) from Android's JobScheduler.

@@ -3,7 +3,7 @@
 //! the clone's own `.git/info/exclude`, which is never committed and applies to every workspace.
 //! Only the inbox is left out: `.noetic/format.json` sits next to it and does sync.
 //!
-//! The page writes, files and undoes rough notes (src/utils/roughNotes.ts). This side lists them
+//! The page writes, files and undoes rough notes (src/rough-notes/roughNotes.ts). This side lists them
 //! and, after a sync, deletes the filed ones whose changes have reached the cloud.
 
 use std::path::{Path, PathBuf};
@@ -25,7 +25,7 @@ pub struct RoughNoteFile {
 
 /// The inbox folder name for a workspace. Kept to plain characters so any workspace name is a
 /// safe folder name; "" (no workspace yet, e.g. before signing in) has its own inbox.
-/// Must match `inboxFolder` in src/utils/roughNotes.ts.
+/// Must match `inboxFolder` in src/rough-notes/roughNotes.ts.
 pub fn inbox_folder(workspace: &str) -> String {
     let cleaned: String = workspace
         .chars()
@@ -149,18 +149,10 @@ pub enum FiledState {
     Missing,
 }
 
-/// What happened to the inbox after a sync.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct CleanUp {
-    pub deleted: usize,
-    pub flagged: usize,
-}
-
 /// Goes through a workspace's filed rough notes after a sync. `check` says, for one file a rough
 /// note changed, whether it is uploaded. Pending rough notes are never touched.
-pub fn clean_up(root: &Path, workspace: &str, check: impl Fn(&str) -> FiledState) -> CleanUp {
-    let mut result = CleanUp::default();
-    let Ok(notes) = list(root, workspace) else { return result };
+pub fn clean_up(root: &Path, workspace: &str, check: impl Fn(&str) -> FiledState) {
+    let Ok(notes) = list(root, workspace) else { return };
     for note in notes {
         let Some((fields, _)) = frontmatter(&note.content) else { continue };
         if field(&fields, "status") != Some("filed") {
@@ -173,9 +165,7 @@ pub fn clean_up(root: &Path, workspace: &str, check: impl Fn(&str) -> FiledState
         let full = root.join(&note.path);
         let flag = if states.contains(&FiledState::Missing) { Some("missing") } else { None };
         if flag.is_none() && !changed.is_empty() && states.iter().all(|s| *s == FiledState::Uploaded) {
-            if std::fs::remove_file(&full).is_ok() {
-                result.deleted += 1;
-            }
+            let _ = std::fs::remove_file(&full);
             continue;
         }
         if field(&fields, "flag") != flag {
@@ -183,11 +173,7 @@ pub fn clean_up(root: &Path, workspace: &str, check: impl Fn(&str) -> FiledState
                 let _ = std::fs::write(&full, text);
             }
         }
-        if flag.is_some() {
-            result.flagged += 1;
-        }
     }
-    result
 }
 
 #[cfg(test)]
@@ -248,7 +234,7 @@ mod tests {
             "gone.md" => FiledState::Missing,
             _ => FiledState::Waiting,
         };
-        assert_eq!(clean_up(&root, "Personal", check), CleanUp { deleted: 1, flagged: 1 });
+        clean_up(&root, "Personal", check);
         assert!(!dir.join("1.md").exists());
         assert!(dir.join("2.md").exists());
         assert!(std::fs::read_to_string(dir.join("3.md")).unwrap().contains("flag: missing"));

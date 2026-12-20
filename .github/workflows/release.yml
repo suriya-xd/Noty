@@ -127,7 +127,7 @@ jobs:
         run: node scripts/fetch-onnxruntime-android.mjs arm64-v8a
 
       - name: Build Android APK
-        run: npx tauri android build --apk --target aarch64-linux-android
+        run: npx tauri android build --apk --target aarch64
         env:
           NDK_HOME: ${{ env.NDK_HOME }}
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
