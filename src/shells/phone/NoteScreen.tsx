@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { FC, RefObject } from "react";
-import { ArrowLeft, ArrowLeftRight, FolderInput, Image as ImageIcon, MoreVertical, Pencil, Pin, PinOff, Redo2, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, FolderInput, Image as ImageIcon, MoreVertical, Pencil, Pin, PinOff, Redo2, Search, Trash2, Undo2 } from "lucide-react";
 import type { EditorHandle } from "../../editor/Editor";
 import type { HistoryStatus } from "../../editor/editorHistory";
 import { FORMAT_BUTTONS } from "../../editor/FormatToolbar";
@@ -19,6 +19,8 @@ const swipeFrom = (isBoard: boolean) => (e: TouchEvent, el: HTMLElement) => {
   if (target?.closest(".cm-block-handle, .cm-md-image-resize, .canvas-handle, input, textarea, select")) return false;
   // On a canvas the finger pans the board, so only the title bar takes the swipe.
   if (isBoard && !target?.closest("header")) return false;
+  // Back only closes find, which would leave the note swiped away but still open.
+  if (el.querySelector("[data-find-bar]")) return false;
   return !canScrollToward(target, el, 1);
 };
 /** Text being selected keeps the finger. */
@@ -145,6 +147,14 @@ const Note: FC<{ phone: Phone; path: string }> = ({ phone, path }) => {
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={titleOf(path)}>
         {!canvas && (
           <>
+            <SheetAction
+              icon={Search}
+              label="Find in note"
+              onClick={() => {
+                setMenuOpen(false);
+                editorApi.current?.openFind();
+              }}
+            />
             <SheetAction
               icon={ArrowLeftRight}
               label="Links & backlinks"

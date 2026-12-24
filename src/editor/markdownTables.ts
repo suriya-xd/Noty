@@ -1231,6 +1231,19 @@ export function isTableLine(state: EditorState, n: number): boolean {
   return !!field?.tables.some((t) => n >= t.fromLine && n <= t.toLine);
 }
 
+/** The table at a position, and the cell when the position is in one's text. */
+export function tableAt(state: EditorState, pos: number): { from: number; cell: { row: number; col: number } | null } | null {
+  const table = state.field(tableField, false)?.tables.find((t) => pos >= t.from && pos <= t.to);
+  if (!table) return null;
+  const colIn = (cells: TableCell[]) => cells.findIndex((c) => pos >= c.from && pos <= c.to);
+  const lines = [{ row: HEADER, cells: table.header }, ...table.rows.map((cells, row) => ({ row, cells }))];
+  for (const { row, cells } of lines) {
+    const col = colIn(cells);
+    if (col >= 0) return { from: table.from, cell: { row, col } };
+  }
+  return { from: table.from, cell: null };
+}
+
 const mono = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 
 const tableTheme = EditorView.theme({

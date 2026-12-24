@@ -271,6 +271,18 @@ html:not(.m-theme) .note-page .cm-editor .cm-md-codeblock {
   background-color: var(--color-leaf) !important;
 }
 
+/* Find in note: every match, and the one it is at. The search results mark words the same way. */
+.cm-find-match,
+.search-match {
+  background-color: color-mix(in srgb, var(--color-amber-400) 26%, transparent);
+  border-radius: 3px;
+  color: inherit;
+}
+.cm-find-current {
+  background-color: color-mix(in srgb, var(--color-amber-400) 55%, transparent);
+  outline: 1px solid var(--color-amber-400);
+}
+
 /* Ruled lines under rows, like a page of a notebook. */
 .m-ruled > li + li,
 .m-ruled > * + * {

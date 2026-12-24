@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { FC } from "react";
-import { ArrowLeftRight, Check, Edit2, FileText, HardDrive, Image as ImageIcon, LayoutDashboard, Redo2, Undo2, X } from "lucide-react";
+import { ArrowLeftRight, Check, Edit2, FileText, HardDrive, Image as ImageIcon, LayoutDashboard, Redo2, Search, Undo2, X } from "lucide-react";
 import { useLinkIndex } from "../notes/links/useLinkIndex";
 import { asPage } from "../notes/paths";
+import { MOD_LABEL } from "../platform/shortcuts";
 import { MAX_UNDO_STEPS } from "./editorHistory";
 import type { HistoryStatus } from "./editorHistory";
 
@@ -88,6 +89,7 @@ interface EditorHeaderProps {
   onUndo: () => void;
   onRedo: () => void;
   onInsertImage: () => void;
+  onFind: () => void;
   linksShown: boolean;
   onToggleLinks: () => void;
   saveStatus: "synced" | "saving";
@@ -103,6 +105,7 @@ export const EditorHeader: FC<EditorHeaderProps> = ({
   onUndo,
   onRedo,
   onInsertImage,
+  onFind,
   linksShown,
   onToggleLinks,
   saveStatus,
@@ -150,6 +153,17 @@ export const EditorHeader: FC<EditorHeaderProps> = ({
               <b.icon className="w-3.5 h-3.5" />
             </button>
           ))}
+          <button
+            type="button"
+            title={`Find in note (${MOD_LABEL}F)`}
+            aria-label="Find in note"
+            // Keep the selection: find starts with it.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onFind}
+            className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-rule transition-colors cursor-pointer"
+          >
+            <Search className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         <button

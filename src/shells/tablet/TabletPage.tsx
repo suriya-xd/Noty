@@ -10,6 +10,7 @@ import {
   MoreHorizontal,
   Redo2,
   RefreshCw,
+  Search,
   Undo2,
 } from "lucide-react";
 import type { EditorHandle } from "../../editor/Editor";
@@ -129,6 +130,9 @@ export const TabletPage: FC<TabletPageProps> = (p) => {
               )
             )}
             <span aria-hidden className="w-px h-6 mx-1.5 bg-rule-2" />
+            <button type="button" aria-label="Find in note" title="Find in note" {...keepFocus} onClick={() => editorApi.current?.openFind()} className="t-press w-11 h-11 rounded-xl flex items-center justify-center text-ink-2 hover:bg-rule/60 active:bg-rule-2">
+              <Search className="w-5 h-5" />
+            </button>
             <button type="button" aria-label="Insert image" title="Insert image" {...keepFocus} onClick={() => editorApi.current?.openInsertImage()} className="t-press w-11 h-11 rounded-xl flex items-center justify-center text-ink-2 hover:bg-rule/60 active:bg-rule-2">
               <ImagePlus className="w-5 h-5" />
             </button>

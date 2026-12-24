@@ -37,6 +37,9 @@ import { blockDragHandle } from "./blockDrag";
 import type { FormatKind } from "./editorCommands";
 import { EditorHeader } from "./EditorHeader";
 import { FormatToolbar } from "./FormatToolbar";
+import { FindBar } from "./FindBar";
+import { findField, findInNote, findSpec, stepSpec } from "./findInNote";
+import { isShortcut } from "../platform/shortcuts";
 import { BacklinksPanel } from "./BacklinksPanel";
 import { InsertImageModal } from "./InsertImageModal";
 import { openExternal } from "../platform/noeticBridge";
@@ -49,6 +52,7 @@ export interface EditorHandle {
   format: (kind: FormatKind) => void;
   openInsertImage: () => void;
   toggleLinks: () => void;
+  openFind: () => void;
   undo: () => void;
   redo: () => void;
 }
@@ -122,8 +126,52 @@ export const Editor: FC<EditorProps> = ({
   const [saveStatus, setSaveStatus] = useState<"synced" | "saving">("synced");
   const [undoState, setUndoState] = useState<HistoryStatus>({ canUndo: false, canRedo: false });
 
-  // On phones, Back closes the links panel before leaving the note.
+  /** The find bar; null while it is closed. */
+  const [find, setFind] = useState<{ query: string; count: number; current: number; focusRequest: number } | null>(null);
+
+  // On phones, Back closes find or the links panel before leaving the note.
   useBackLayer(chrome === "minimal" && showBacklinks, () => setShowBacklinks(false));
+  const closeFind = () => {
+    setFind(null);
+    const view = editorViewRef.current;
+    if (!view) return;
+    view.dispatch(findSpec(view.state, ""));
+    if (chrome === "full") view.focus();
+  };
+  useBackLayer(chrome === "minimal" && !!find, closeFind);
+  const findQuery = (query: string) => {
+    const view = editorViewRef.current;
+    if (!view) return;
+    setFind((prev) => ({ count: 0, current: -1, focusRequest: 0, ...prev, query }));
+    view.dispatch(findSpec(view.state, query));
+  };
+  const stepFind = (by: 1 | -1) => {
+    const view = editorViewRef.current;
+    const step = view && stepSpec(view.state, by);
+    if (step) view.dispatch(step);
+  };
+  /** Opens find with the selected words in it. Already open: back to its box. */
+  const openFind = useCallback(() => {
+    const view = editorViewRef.current;
+    if (!view) return;
+    setFind((prev) => ({ query: "", count: 0, current: -1, ...prev, focusRequest: (prev?.focusRequest ?? 0) + 1 }));
+    if (view.state.field(findField).query) return;
+    const { from, to } = view.state.selection.main;
+    const selected = view.state.sliceDoc(from, to);
+    if (!selected.trim() || selected.includes("\n")) return;
+    setFind((prev) => prev && { ...prev, query: selected });
+    view.dispatch(findSpec(view.state, selected, from));
+  }, []);
+  useEffect(() => {
+    // On the window: the focus is often outside the text, as when a note was just opened.
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !isShortcut(e, "f")) return;
+      e.preventDefault();
+      openFind();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [openFind]);
 
   const latestContentRef = useRef(initialContent);
   const latestPathRef = useRef(filePath);
@@ -167,13 +215,14 @@ export const Editor: FC<EditorProps> = ({
       },
       openInsertImage: () => setIsInsertImageOpen(true),
       toggleLinks: () => setShowBacklinks((v) => !v),
+      openFind,
       undo: runUndo,
       redo: runRedo,
     };
     return () => {
       apiRef.current = null;
     };
-  }, [apiRef, runUndo, runRedo]);
+  }, [apiRef, runUndo, runRedo, openFind]);
 
   const handleInsertImage = useCallback(
     (imagePathOrUrl: string, altText?: string) => {
@@ -322,6 +371,7 @@ export const Editor: FC<EditorProps> = ({
         obsidianTheme,
         markdownTables(),
         blockDragHandle(),
+        findInNote(),
         inlineTitle({
           getTitle: () => (hasTitle ? linkNameOf(latestPathRef.current) : null),
           onCommit: (name) => renameFromTitleRef.current(name),
@@ -421,6 +471,10 @@ export const Editor: FC<EditorProps> = ({
               prev.canUndo === next.canUndo && prev.canRedo === next.canRedo ? prev : next
             );
           }
+          const found = update.state.field(findField);
+          if (found !== update.startState.field(findField)) {
+            setFind((prev) => prev && { ...prev, count: found.matches.length, current: found.current });
+          }
           if (update.docChanged) {
             const currentText = update.state.doc.toString();
             updateStats(currentText);
@@ -440,6 +494,7 @@ export const Editor: FC<EditorProps> = ({
     // The link button and Ctrl/Cmd+K open the link popup for this note.
     setLinkPrompt(view, (request) => setLinkPopover({ mode: "edit", request }));
     setLinkPopover(null);
+    setFind(null);
     setUndoState({ canUndo: false, canRedo: false });
 
     return () => {
@@ -467,6 +522,7 @@ export const Editor: FC<EditorProps> = ({
             onUndo={runUndo}
             onRedo={runRedo}
             onInsertImage={() => setIsInsertImageOpen(true)}
+            onFind={openFind}
             linksShown={showBacklinks}
             onToggleLinks={() => setShowBacklinks(!showBacklinks)}
             saveStatus={saveStatus}
@@ -474,6 +530,10 @@ export const Editor: FC<EditorProps> = ({
           />
           <FormatToolbar onFormat={(kind) => editorViewRef.current && applyFormat(editorViewRef.current, kind)} />
         </>
+      )}
+
+      {find && (
+        <FindBar {...find} touch={chrome === "minimal"} onQuery={findQuery} onStep={stepFind} onClose={closeFind} />
       )}
 
       <div
