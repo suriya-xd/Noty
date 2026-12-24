@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { ArrowUpDown, BookOpen, ChevronLeft, ChevronRight, FileText, Link2, MoreHorizontal, Search, X } from "lucide-react";
+import { keepFocus } from "../../editor/NotePage";
 import { plural } from "../../lib/plural";
 import { childrenOnBranch } from "../../notes/noteHierarchy";
 import type { TreeNode } from "../../notes/noteTree";
@@ -29,6 +30,14 @@ interface NotesTabProps {
 export const NotesTab: FC<NotesTabProps> = ({ phone, onSearchFocus, onDragging }) => {
   const { shell, nav, arranged, hierarchy, marks, sheets, openSettings, openItemMenu, openSortMenu } = phone;
   const { levels, query, setQuery } = nav;
+
+  const searchRef = useRef<HTMLInputElement>(null);
+  /** The search box has the keyboard. */
+  const [searching, setSearching] = useState(false);
+  const focusSearch = (focused: boolean) => {
+    setSearching(focused);
+    onSearchFocus(focused);
+  };
 
   /** The scrolling list of the page on top of the shelf (a drag scrolls it near its edges). */
   const notesScrollRef = useRef<HTMLDivElement | null>(null);
@@ -292,33 +301,57 @@ export const NotesTab: FC<NotesTabProps> = ({ phone, onSearchFocus, onDragging }
         {query.trim() && <SearchPage phone={phone} />}
       </div>
 
-      {/* Search sits at the bottom, where the thumb already is. */}
-      <div className="shrink-0 px-3 pt-2 bg-page">
-        <div className="h-12 rounded-2xl bg-leaf border border-rule focus-within:border-sky-500/70 flex items-center gap-2.5 pl-3.5">
-          <Search className="w-[18px] h-[18px] text-muted shrink-0" />
+      {/* Search sits at the bottom, where the thumb already is. While typing the dock is away, so it
+          keeps its own distance from the keyboard. */}
+      <div
+        role="search"
+        className={`shrink-0 px-3 pt-2 bg-page flex items-center landscape:pb-2 ${
+          searching ? "pb-[max(8px,env(safe-area-inset-bottom))] border-t border-rule" : ""
+        }`}
+      >
+        <div className="flex-1 min-w-0 h-12 rounded-full bg-leaf-2 border border-rule-2 focus-within:border-sky-500 flex items-center gap-2.5 pl-4 transition-colors">
+          <Search className={`w-5 h-5 shrink-0 ${searching ? "text-sky-400" : "text-soft"}`} />
           <input
+            ref={searchRef}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => onSearchFocus(true)}
-            onBlur={() => onSearchFocus(false)}
+            onFocus={() => focusSearch(true)}
+            onBlur={() => focusSearch(false)}
             placeholder="Search notes"
             aria-label="Search notes"
             enterKeyHint="search"
-            className="flex-1 min-w-0 bg-transparent text-ink-hi placeholder:text-muted outline-none select-text [&::-webkit-search-cancel-button]:hidden"
+            className="flex-1 min-w-0 h-full bg-transparent text-ink-hi placeholder:text-soft outline-none select-text [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
               type="button"
               aria-label="Clear search"
-              onPointerDown={(e) => e.preventDefault()}
+              {...keepFocus}
               onClick={() => setQuery("")}
-              className="w-11 h-11 flex items-center justify-center text-soft"
+              className="w-11 h-11 shrink-0 flex items-center justify-center"
             >
-              <X className="w-4 h-4" />
+              <span className="w-5 h-5 rounded-full bg-muted text-page flex items-center justify-center">
+                <X className="w-3.5 h-3.5" strokeWidth={2.5} />
+              </span>
             </button>
           )}
         </div>
+        {(searching || query) && (
+          <button
+            type="button"
+            // The box keeps the focus until the tap is done: losing it brings the dock back, which
+            // would move this button from under the finger.
+            {...keepFocus}
+            onClick={() => {
+              setQuery("");
+              searchRef.current?.blur();
+            }}
+            className="h-12 pl-3.5 pr-1.5 shrink-0 text-[15px] font-medium text-sky-400 active:text-sky-300"
+          >
+            Cancel
+          </button>
+        )}
       </div>
 
       {/* What's being dragged, under the finger. */}

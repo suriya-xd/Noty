@@ -32,30 +32,37 @@ export const FindBar: FC<FindBarProps> = ({ query, count, current, touch, focusR
       data-find-bar
       role="search"
       aria-label="Find in note"
-      className={`shrink-0 flex items-center gap-1 border-b border-rule bg-leaf ${touch ? "h-14 pl-4 pr-1.5" : "h-10 pl-6 pr-4"}`}
+      className={`shrink-0 flex items-center border-b border-rule ${touch ? "h-16 pl-3 pr-1 bg-page" : "h-10 gap-1 pl-6 pr-4 bg-leaf"}`}
     >
-      <Search className="w-4 h-4 text-muted shrink-0" />
-      <input
-        ref={inputRef}
-        type="text"
-        value={query}
-        onChange={(e) => onQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-          e.preventDefault();
-          onStep(e.shiftKey ? -1 : 1);
-        }}
-        placeholder="Find in note"
-        aria-label="Find in note"
-        enterKeyHint="next"
-        autoCapitalize="off"
-        autoCorrect="off"
-        spellCheck={false}
-        className={`flex-1 min-w-0 px-2 bg-transparent text-ink-hi placeholder:text-muted outline-none select-text ${touch ? "h-11 text-[16px]" : "h-7 text-[13px]"}`}
-      />
-      <span aria-live="polite" className={`shrink-0 px-1 tabular-nums text-soft ${touch ? "text-[13px]" : "text-xs"}`}>
-        {query.trim() && (count ? `${current + 1} of ${count}` : "No matches")}
-      </span>
+      {/* On touch a rounded box, like the notes search. */}
+      <div
+        className={`flex-1 min-w-0 flex items-center ${
+          touch ? "h-11 pl-3.5 pr-3 rounded-full bg-leaf-2 border border-rule-2 focus-within:border-sky-500 transition-colors" : ""
+        }`}
+      >
+        <Search className={`w-4 h-4 shrink-0 ${touch ? "text-soft" : "text-muted"}`} />
+        <input
+          ref={inputRef}
+          type="text"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            onStep(e.shiftKey ? -1 : 1);
+          }}
+          placeholder="Find in note"
+          aria-label="Find in note"
+          enterKeyHint="next"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          className={`flex-1 min-w-0 px-2 bg-transparent text-ink-hi placeholder:text-muted outline-none select-text ${touch ? "h-full text-[16px]" : "h-7 text-[13px]"}`}
+        />
+        <span aria-live="polite" className={`shrink-0 px-1 tabular-nums text-soft ${touch ? "text-[13px]" : "text-xs"}`}>
+          {query.trim() && (count ? `${current + 1} of ${count}` : "No matches")}
+        </span>
+      </div>
       {(
         [
           { label: "Previous match", icon: ChevronUp, by: -1 },

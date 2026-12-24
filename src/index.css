@@ -181,7 +181,8 @@ html.m-theme {
   font-size: 16px;
 }
 
-.m-shell :focus-visible {
+/* Not on a box that shows its focus on its own frame (outline-none): it would get a second one inside. */
+.m-shell :focus-visible:not(.outline-none) {
   outline: 2px solid var(--color-sky-400);
   outline-offset: 2px;
 }
