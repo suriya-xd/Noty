@@ -148,3 +148,22 @@ Quick captures, filed into the notes later. Built from GitHub issues #1 to #7.
 - **Pinned notes**: a resizable list of the open workspace's pins (the dashboard's Pinned items) that still exist, with icons for notes, canvases and folders. A tap opens the note or canvas, or shows the folder in Notes; the title opens the app and the pen opens the rough note box.
 - The widgets run without the app, so the page hands them what they show (`window.NoeticAndroid.updateWidgets`) whenever the notes folder, the workspace or its pins change, and MainActivity keeps it and redraws them. Taps come back through `takeOpenItem()`, as shared text does.
 - Their layouts and texts live in `src-tauri/gen/android/app/src/main/res` under `noetic_` names, which `tauri android init` doesn't create, so they stay; `scripts/patch-android-manifest.mjs` registers them.
+
+---
+
+## 7. Search
+
+### 7.1 What matches
+- Words, ignoring case and accents, by their beginning: "conf" finds "conflict". There is no typo correction. Scripts written without spaces are matched character by character. Words that follow each other as in the query are one match.
+- Ranking is BM25 (`src/notes/search/textSearch.ts`): what has more of the query's words comes first, then the higher score. A word itself counts more than a longer word starting with it.
+
+### 7.2 Searching all notes
+- Covers names, folder paths and text. A word in the name counts as four in the text. A name is also found by its middle, after the ranked results. Folders are found by name.
+- Each result shows its best passage without Markdown. Opening it opens find in the note, at that passage. A result found only by its name just opens.
+- Canvases are found by their cards, group labels and links, and just open. Rough notes in the inbox and the assets folder are left out.
+- The index is in memory, fed by the same reads as the links index (`src/notes/readPages.ts`), so typing can be found before it is saved.
+- Desktop: Cmd/Ctrl+Shift+F, or the box on the dashboard. Phone: the box in Notes. Tablet: the box above the index.
+
+### 7.3 Find in note
+- Cmd/Ctrl+F, or the search button (in the note's menu on the phone). It starts in the passage that ranks best, or at the selected text, and steps through the note from top to bottom, round the ends. Esc or Back closes it.
+- The current match is selected, so its line shows its Markdown and a match in a link's address can be seen. In a table, the cell is marked instead.
