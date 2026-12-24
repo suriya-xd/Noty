@@ -12,6 +12,7 @@ import { linkIndex } from "./links/linkIndex";
 import { renameWithLinks } from "./links/renameWithLinks";
 import { isPage, isWithin, movedPath } from "./paths";
 import { flushPendingEdits, pausingEdits } from "./pendingEdits";
+import { pagesListed, pagesRead } from "./readPages";
 import { recordOpened, removeFromQuickAccess, renameInQuickAccess, setQuickAccessScope } from "./quickAccess";
 
 export interface OpenFileOptions {
@@ -78,7 +79,7 @@ export function useNotes(showToast: ShowToast) {
   /** Reads the links of notes that changed on disk since they were last read. */
   const indexLinks = useCallback(async (path: string, list: VaultEntry[]) => {
     const pages = list.filter((f) => !f.is_directory && isPage(f.path));
-    linkIndex.setPages(pages.map((f) => f.path));
+    pagesListed(pages.map((f) => f.path));
     const known = indexed.current;
     const present = new Set(pages.map((f) => f.path));
     for (const old of known.keys()) if (!present.has(old)) known.delete(old);
@@ -96,7 +97,7 @@ export function useNotes(showToast: ShowToast) {
         }
       })
     );
-    linkIndex.setTexts(texts.filter((t) => t !== null));
+    pagesRead(texts.filter((t) => t !== null));
   }, []);
 
   const refreshFiles = useCallback(async (path = vaultPath) => {
@@ -151,7 +152,7 @@ export function useNotes(showToast: ShowToast) {
           if (slot === -1) return [...open, path];
           return [...open.slice(0, options?.newTab ? slot + 1 : slot), path, ...open.slice(slot + 1)];
         });
-        linkIndex.setTexts([[path, content]]);
+        pagesRead([[path, content]]);
         recordOpened(path, false);
       } catch (err) {
         console.error("Failed to read file:", err);
@@ -182,7 +183,7 @@ export function useNotes(showToast: ShowToast) {
       try {
         await NoeticBridge.writeFile(vaultPath, path, content);
         if (openPathRef.current === path) setOpenContent(content);
-        linkIndex.setTexts([[path, content]]);
+        pagesRead([[path, content]]);
         setSaves((n) => n + 1);
         await refreshStatus();
       } catch (err) {
@@ -206,7 +207,7 @@ export function useNotes(showToast: ShowToast) {
     if (content === null || content === openContentRef.current || openPathRef.current !== path) return;
     setOpenContent(content);
     setEditorVersion((v) => v + 1);
-    linkIndex.setTexts([[path, content]]);
+    pagesRead([[path, content]]);
   };
 
   /**

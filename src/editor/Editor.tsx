@@ -29,6 +29,7 @@ import { useBackLayer } from "../platform/backNavigation";
 import { inlineTitle } from "./inlineTitle";
 import { useLatest } from "../lib/useLatest";
 import { linkIndex } from "../notes/links/linkIndex";
+import { pagesRead } from "../notes/readPages";
 import { fileNameFromTitle } from "../notes/noteTitle";
 import { asPage, folderOf, isNote, joinPath, linkNameOf } from "../notes/paths";
 import type { OpenFileOptions, RenameHandler } from "../notes/useNotes";
@@ -424,7 +425,7 @@ export const Editor: FC<EditorProps> = ({
             const currentText = update.state.doc.toString();
             updateStats(currentText);
             scheduleSave(currentText);
-            linkIndex.setTexts([[latestPathRef.current, currentText]]);
+            pagesRead([[latestPathRef.current, currentText]]);
           }
         }),
       ],
