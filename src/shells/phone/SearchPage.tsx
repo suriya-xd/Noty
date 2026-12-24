@@ -1,29 +1,18 @@
-import { useMemo } from "react";
 import type { FC } from "react";
 import { ChevronRight } from "lucide-react";
 import { plural } from "../../lib/plural";
 import { folderOf, nameOf, titleOf } from "../../notes/paths";
+import { matchesIn } from "../../notes/search/textSearch";
+import { openOptions, useSearch } from "../../notes/search/useSearch";
+import { MatchedText } from "../../ui/MatchedText";
 import type { Phone } from "./phone";
 import { NoteGlyph, SectionLabel, Spine, StatusDot } from "./pieces";
 
-/** Notes and folders by name, over the shelf while something is typed in the search box. */
+/** Notes by name and text, and folders by name, over the shelf while something is typed in the search box. */
 export const SearchPage: FC<{ phone: Phone }> = ({ phone: { shell, nav, marks } }) => {
   const { listed } = shell.notes;
   const { query } = nav;
-  const { folders, notes } = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const inName = (path: string) => nameOf(path).toLowerCase().includes(q);
-    return {
-      folders: listed
-        .filter((f) => f.is_directory && inName(f.path))
-        .map((f) => f.path)
-        .sort((a, b) => a.localeCompare(b))
-        .slice(0, 6),
-      notes: listed
-        .filter((f) => !f.is_directory && f.path.toLowerCase().includes(q))
-        .sort((a, b) => Number(inName(b.path)) - Number(inName(a.path)) || a.path.localeCompare(b.path)),
-    };
-  }, [listed, query]);
+  const { folders, notes } = useSearch(query, listed);
   const matchCount = folders.length + notes.length;
 
   return (
@@ -33,15 +22,15 @@ export const SearchPage: FC<{ phone: Phone }> = ({ phone: { shell, nav, marks } 
         <div className="px-4 pb-3 landscape:pb-2">
           <h1 className="font-headline text-[28px] landscape:text-[22px] leading-tight font-semibold text-ink-hi">Search</h1>
           <p className="text-[13px] text-soft mt-0.5">
-            {matchCount === 0 ? "Names and folder paths" : plural(matchCount, "match", "matches")}
+            {matchCount === 0 ? "Names and text" : plural(matchCount, "match", "matches")}
           </p>
         </div>
       </header>
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
         {matchCount === 0 ? (
           <div className="pt-12 text-center">
-            <p className="text-[16px] text-ink-hi font-medium">Nothing called “{query.trim()}”</p>
-            <p className="text-[14px] text-soft mt-1.5">Search looks at note names and folder paths.</p>
+            <p className="text-[16px] text-ink-hi font-medium">Nothing found for “{query.trim()}”</p>
+            <p className="text-[14px] text-soft mt-1.5">Search looks at names and at the text of your notes.</p>
           </div>
         ) : (
           <>
@@ -74,21 +63,29 @@ export const SearchPage: FC<{ phone: Phone }> = ({ phone: { shell, nav, marks } 
               <section>
                 <SectionLabel>Notes</SectionLabel>
                 <ul className="m-ruled border-y border-rule">
-                  {notes.map((f) => {
-                    const parent = folderOf(f.path);
+                  {notes.map((hit) => {
+                    const parent = folderOf(hit.path);
+                    const title = titleOf(hit.path);
                     return (
-                      <li key={f.path}>
+                      <li key={hit.path}>
                         <button
                           type="button"
-                          onClick={() => nav.openFile(f.path)}
-                          className="w-full min-h-[56px] px-1 flex items-center gap-3 text-left active:bg-leaf rounded-lg"
+                          onClick={() => nav.openFile(hit.path, openOptions(hit, query))}
+                          className="w-full min-h-[56px] px-1 py-2 flex items-center gap-3 text-left active:bg-leaf rounded-lg"
                         >
-                          <NoteGlyph path={f.path} />
+                          <NoteGlyph path={hit.path} />
                           <span className="flex-1 min-w-0">
-                            <span className="block truncate text-[16px] text-ink">{titleOf(f.path)}</span>
+                            <span className="block truncate text-[16px] text-ink">
+                              <MatchedText text={title} matches={matchesIn(title, query)} />
+                            </span>
                             {parent && <span className="block truncate text-[12px] text-muted">{parent}</span>}
+                            {hit.passage && (
+                              <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-soft">
+                                <MatchedText {...hit.passage} />
+                              </span>
+                            )}
                           </span>
-                          <StatusDot mark={marks.get(f.path)} />
+                          <StatusDot mark={marks.get(hit.path)} />
                         </button>
                       </li>
                     );

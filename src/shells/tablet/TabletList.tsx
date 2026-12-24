@@ -1,11 +1,14 @@
 import type { FC, ReactNode } from "react";
-import { ChevronLeft, ChevronRight, FilePlus, FolderPlus, MoreHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, FilePlus, FolderPlus, MoreHorizontal, Search, X } from "lucide-react";
 import { plural } from "../../lib/plural";
 import { timeAgo } from "../../lib/timeAgo";
 import type { TreeNode } from "../../notes/noteTree";
+import type { OpenFileOptions } from "../../notes/useNotes";
 import { folderOf, isCanvas, nameOf, titleOf } from "../../notes/paths";
+import type { VaultEntry } from "../../platform/types";
 import type { FileMark } from "../../sync/fileMark";
 import { clothStyle } from "../../ui/spines";
+import { TabletSearch } from "./TabletSearch";
 import { countInside } from "./tabletModel";
 import type { Section } from "./tabletModel";
 import { itemLook } from "./tabletUi";
@@ -19,8 +22,13 @@ interface TabletListProps {
   activeFilePath: string | null;
   marks: ReadonlyMap<string, FileMark>;
   inboxPage: ReactNode;
+  /** Everything there is, for searching. */
+  listed: VaultEntry[];
+  /** What is typed in the search box; its results replace the rows. */
+  query: string;
+  onQuery: (query: string) => void;
   onOpenFolder: (path: string) => void;
-  onOpenFile: (path: string) => void;
+  onOpenFile: (path: string, options?: OpenFileOptions) => void;
   onItemMenu: (item: TreeNode) => void;
   onNewNote: () => void;
   onNewFolder: () => void;
@@ -127,6 +135,9 @@ export const TabletList: FC<TabletListProps> = ({
   activeFilePath,
   marks,
   inboxPage,
+  listed,
+  query,
+  onQuery,
   onOpenFolder,
   onOpenFile,
   onItemMenu,
@@ -148,73 +159,102 @@ export const TabletList: FC<TabletListProps> = ({
 
   return (
     <div className="h-full flex flex-col bg-leaf">
-      <header className="shrink-0 px-5 pt-5 pb-4">
-        {!home && folder ? (
+      <div className="shrink-0 mx-3 mt-3 h-11 pl-3.5 rounded-xl bg-page border border-rule focus-within:border-sky-500/70 flex items-center gap-2.5">
+        <Search className="w-[18px] h-[18px] text-muted shrink-0" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          placeholder="Search notes"
+          aria-label="Search notes"
+          enterKeyHint="search"
+          className="flex-1 min-w-0 h-full bg-transparent text-[15px] text-ink-hi placeholder:text-muted outline-none select-text [&::-webkit-search-cancel-button]:hidden"
+        />
+        {query && (
           <button
             type="button"
-            onClick={() => onOpenFolder(folderOf(folder))}
-            className="t-press -ml-2 mb-1 h-8 pl-1 pr-2.5 rounded-lg inline-flex items-center gap-1 text-[13px] text-soft hover:text-ink active:bg-rule"
+            aria-label="Clear search"
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => onQuery("")}
+            className="w-11 h-11 shrink-0 flex items-center justify-center text-soft"
           >
-            <ChevronLeft className="w-4 h-4" />
-            {folderOf(folder) ? nameOf(folderOf(folder)) : "All notes"}
+            <X className="w-4 h-4" />
           </button>
-        ) : null}
-        <div className="flex items-center gap-3">
-          {!home && folder && <span aria-hidden className="w-3 h-9 rounded-[3px] shrink-0" style={clothStyle(nameOf(folder))} />}
-          <h2 className="font-headline text-[28px] leading-tight font-semibold text-ink-hi truncate">{title}</h2>
-        </div>
-        <p className="text-[13px] text-muted mt-1">{subtitle}</p>
-      </header>
-
-      <div className="flex-1 min-h-0 overflow-y-auto border-t border-rule">
-        {rows.length ? (
-          <ul className="m-ruled">
-            {folders.map((i) => (
-              <NotebookRow key={i.path} item={i} onOpen={() => onOpenFolder(i.path)} onMenu={() => onItemMenu(i)} />
-            ))}
-            {notes.map((i) => (
-              <NoteRow
-                key={i.path}
-                item={i}
-                selected={activeFilePath === i.path}
-                when={timeAgo(i.modified)}
-                where={home ? folderOf(i.path) || undefined : undefined}
-                mark={marks.get(i.path)}
-                onOpen={() => onOpenFile(i.path)}
-                onMenu={() => onItemMenu(i)}
-              />
-            ))}
-          </ul>
-        ) : (
-          <div className="px-6 pt-12 text-center">
-            <p className="font-serif-page text-[18px] text-ink-2">{home ? "Nothing written yet" : "An empty notebook"}</p>
-            <p className="text-[13px] text-muted mt-1.5">
-              {home ? "Notes you write show up here, newest first." : "Add a note or a folder below."}
-            </p>
-          </div>
         )}
       </div>
+      {query.trim() ? (
+        <TabletSearch query={query} listed={listed} activeFilePath={activeFilePath} onOpenFolder={onOpenFolder} onOpenFile={onOpenFile} />
+      ) : (
+        <>
+          <header className="shrink-0 px-5 pt-5 pb-4">
+            {!home && folder ? (
+              <button
+                type="button"
+                onClick={() => onOpenFolder(folderOf(folder))}
+                className="t-press -ml-2 mb-1 h-8 pl-1 pr-2.5 rounded-lg inline-flex items-center gap-1 text-[13px] text-soft hover:text-ink active:bg-rule"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                {folderOf(folder) ? nameOf(folderOf(folder)) : "All notes"}
+              </button>
+            ) : null}
+            <div className="flex items-center gap-3">
+              {!home && folder && <span aria-hidden className="w-3 h-9 rounded-[3px] shrink-0" style={clothStyle(nameOf(folder))} />}
+              <h2 className="font-headline text-[28px] leading-tight font-semibold text-ink-hi truncate">{title}</h2>
+            </div>
+            <p className="text-[13px] text-muted mt-1">{subtitle}</p>
+          </header>
 
-      {section === "notes" && (
-        <div className="shrink-0 px-3 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-rule flex gap-2">
-          <button
-            type="button"
-            onClick={onNewNote}
-            className="t-press flex-1 h-11 rounded-xl bg-rule text-ink text-[14px] font-medium flex items-center justify-center gap-2 hover:bg-rule-2 active:bg-rule-2"
-          >
-            <FilePlus className="w-[18px] h-[18px] text-emerald-400" />
-            New note
-          </button>
-          <button
-            type="button"
-            onClick={onNewFolder}
-            aria-label="New folder"
-            title="New folder"
-            className="t-press w-11 h-11 rounded-xl bg-rule text-ink flex items-center justify-center hover:bg-rule-2 active:bg-rule-2"
-          >
-            <FolderPlus className="w-[18px] h-[18px] text-amber-400" />
-          </button>
-        </div>
+          <div className="flex-1 min-h-0 overflow-y-auto border-t border-rule">
+            {rows.length ? (
+              <ul className="m-ruled">
+                {folders.map((i) => (
+                  <NotebookRow key={i.path} item={i} onOpen={() => onOpenFolder(i.path)} onMenu={() => onItemMenu(i)} />
+                ))}
+                {notes.map((i) => (
+                  <NoteRow
+                    key={i.path}
+                    item={i}
+                    selected={activeFilePath === i.path}
+                    when={timeAgo(i.modified)}
+                    where={home ? folderOf(i.path) || undefined : undefined}
+                    mark={marks.get(i.path)}
+                    onOpen={() => onOpenFile(i.path)}
+                    onMenu={() => onItemMenu(i)}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <div className="px-6 pt-12 text-center">
+                <p className="font-serif-page text-[18px] text-ink-2">{home ? "Nothing written yet" : "An empty notebook"}</p>
+                <p className="text-[13px] text-muted mt-1.5">
+                  {home ? "Notes you write show up here, newest first." : "Add a note or a folder below."}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {section === "notes" && (
+            <div className="shrink-0 px-3 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-rule flex gap-2">
+              <button
+                type="button"
+                onClick={onNewNote}
+                className="t-press flex-1 h-11 rounded-xl bg-rule text-ink text-[14px] font-medium flex items-center justify-center gap-2 hover:bg-rule-2 active:bg-rule-2"
+              >
+                <FilePlus className="w-[18px] h-[18px] text-emerald-400" />
+                New note
+              </button>
+              <button
+                type="button"
+                onClick={onNewFolder}
+                aria-label="New folder"
+                title="New folder"
+                className="t-press w-11 h-11 rounded-xl bg-rule text-ink flex items-center justify-center hover:bg-rule-2 active:bg-rule-2"
+              >
+                <FolderPlus className="w-[18px] h-[18px] text-amber-400" />
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

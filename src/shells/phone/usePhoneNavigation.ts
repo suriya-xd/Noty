@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { folderOf, joinPath } from "../../notes/paths";
 import { recordOpened } from "../../notes/quickAccess";
-import type { Notes } from "../../notes/useNotes";
+import type { Notes, OpenFileOptions } from "../../notes/useNotes";
 import { goBack, pushBackEntry, useBackLayer, useBackNavigation } from "../../platform/backNavigation";
 
 export type Tab = "dashboard" | "notes" | "inbox";
@@ -64,7 +64,7 @@ export function usePhoneNavigation(notes: Notes) {
 
   // Back from a note: to the note it was opened from (by a link), else to the page underneath.
   const openFile = useCallback(
-    (path: string) => {
+    (path: string, options?: OpenFileOptions) => {
       const previous = openPathRef.current;
       if (previous && path !== previous) {
         const release: () => void = pushBackEntry(() => {
@@ -73,7 +73,7 @@ export function usePhoneNavigation(notes: Notes) {
         });
         noteTrail.current.push(release);
       }
-      void openNote(path);
+      void openNote(path, options);
     },
     [openNote, openPathRef]
   );

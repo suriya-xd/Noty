@@ -17,6 +17,7 @@ import type { EditorHandle } from "../../editor/Editor";
 import { FORMAT_BUTTONS } from "../../editor/FormatToolbar";
 import { NotePage, keepFocus } from "../../editor/NotePage";
 import { isCanvas } from "../../notes/paths";
+import type { OpenFileOptions } from "../../notes/useNotes";
 import { TONE } from "../../sync/syncLook";
 import { runSyncAction } from "../shellProps";
 import type { ShellProps } from "../shellProps";
@@ -33,7 +34,7 @@ interface TabletPageProps {
   onOpenDrawer: () => void;
   onToggleFocus: () => void;
   onOpenFolder: (path: string) => void;
-  onOpenFile: (path: string) => void;
+  onOpenFile: (path: string, options?: OpenFileOptions) => void;
   onNoteMenu: () => void;
   /** The page when no note is open. */
   desk: ReactNode;

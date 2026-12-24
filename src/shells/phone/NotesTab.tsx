@@ -302,8 +302,8 @@ export const NotesTab: FC<NotesTabProps> = ({ phone, onSearchFocus, onDragging }
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => onSearchFocus(true)}
             onBlur={() => onSearchFocus(false)}
-            placeholder="Find a note or folder"
-            aria-label="Find a note or folder"
+            placeholder="Search notes"
+            aria-label="Search notes"
             enterKeyHint="search"
             className="flex-1 min-w-0 bg-transparent text-ink-hi placeholder:text-muted outline-none select-text [&::-webkit-search-cancel-button]:hidden"
           />

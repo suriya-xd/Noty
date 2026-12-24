@@ -5,6 +5,7 @@ import { useLatest } from "../../lib/useLatest";
 import { allNodes, buildFileTree } from "../../notes/noteTree";
 import { folderOf, titleOf } from "../../notes/paths";
 import { isPinned, recordOpened, togglePin } from "../../notes/quickAccess";
+import type { OpenFileOptions } from "../../notes/useNotes";
 import { useBackLayer, useBackNavigation } from "../../platform/backNavigation";
 import { fileMarks } from "../../sync/fileMark";
 import { Sheet, SheetAction } from "../../ui/touch/touchUi";
@@ -37,6 +38,7 @@ export const TabletShell: FC<ShellProps> = (shell) => {
   const [folderAsked, setFolderAsked] = useState("");
   const [focus, setFocus] = useState(() => localStorage.getItem(FOCUS_KEY) === "1");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [menuFor, setMenuFor] = useState<{ path: string; isDirectory: boolean } | null>(null);
   const sheets = useItemSheets(notes);
 
@@ -64,6 +66,8 @@ export const TabletShell: FC<ShellProps> = (shell) => {
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   useBackLayer(drawerMode && drawerOpen, closeDrawer);
+  const listShown = drawerMode ? drawerOpen : !focus;
+  useBackLayer(listShown && !!query.trim(), () => setQuery(""));
 
   // Focus mode belongs to the wide layout: browsing from the portrait drawer leaves it as it was.
   const leaveFocus = useCallback(() => {
@@ -73,20 +77,22 @@ export const TabletShell: FC<ShellProps> = (shell) => {
     (path: string) => {
       setSection("notes");
       setFolderAsked(path);
+      setQuery("");
       if (path) recordOpened(path, true);
       leaveFocus();
     },
     [leaveFocus]
   );
   const openFile = useCallback(
-    (path: string) => {
-      void openNote(path);
+    (path: string, options?: OpenFileOptions) => {
+      void openNote(path, options);
       setDrawerOpen(false);
     },
     [openNote]
   );
   const chooseSection = (s: Section) => {
     setSection(s);
+    setQuery("");
     if (s === "notes") setFolderAsked("");
     leaveFocus();
   };
@@ -134,6 +140,9 @@ export const TabletShell: FC<ShellProps> = (shell) => {
       activeFilePath={openPath}
       marks={marks}
       inboxPage={shell.inboxPage}
+      listed={listed}
+      query={query}
+      onQuery={setQuery}
       onOpenFolder={openFolder}
       onOpenFile={openFile}
       onItemMenu={setMenuFor}
