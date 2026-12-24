@@ -25,12 +25,12 @@ import { dashboardItems, togglePin, useQuickAccess } from "../../notes/quickAcce
 import { revealInSidebar } from "./revealInSidebar";
 import type { Notes } from "../../notes/useNotes";
 import { FILE_MARKS, fileMarks } from "../../sync/fileMark";
+import { MOD_LABEL, SHIFT_LABEL } from "../../platform/shortcuts";
 import { workspaceLabel } from "../shellProps";
 
-export const Dashboard: FC<{ notes: Notes }> = ({ notes }) => {
+export const Dashboard: FC<{ notes: Notes; onSearch: () => void }> = ({ notes, onSearch }) => {
   const { listed: files, status } = notes;
   const links = useLinkIndex();
-  const [searchQuery, setSearchQuery] = useState("");
   const [creatingType, setCreatingType] = useState<"file" | "folder" | null>(null);
   const [creatingParent, setCreatingParent] = useState<string>("");
   const [createInputValue, setCreateInputValue] = useState("");
@@ -39,10 +39,8 @@ export const Dashboard: FC<{ notes: Notes }> = ({ notes }) => {
 
   const marks = useMemo(() => fileMarks(status), [status]);
   const topLevel = useMemo(() => buildFileTree(files), [files]);
-  const wanted = searchQuery.trim().toLowerCase();
-  const shown = topLevel.filter((node) => node.name.toLowerCase().includes(wanted));
-  const topFolders = shown.filter((node) => node.isDirectory);
-  const topNotes = shown.filter((node) => !node.isDirectory);
+  const topFolders = topLevel.filter((node) => node.isDirectory);
+  const topNotes = topLevel.filter((node) => !node.isDirectory);
   const totalNotesCount = files.filter((f) => !f.is_directory && isNote(f.path)).length;
   const totalFoldersCount = topLevel.filter((node) => node.isDirectory).length;
 
@@ -133,24 +131,15 @@ export const Dashboard: FC<{ notes: Notes }> = ({ notes }) => {
 
             </div>
 
-            <div className="relative w-full md:w-64">
-              <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter top hierarchy..."
-                className="w-full bg-leaf border border-rule-2 focus:border-sky-500 text-xs rounded-lg pl-8 pr-3 py-1.5 text-zinc-200 placeholder-zinc-500 outline-none transition-colors"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 p-0.5"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={onSearch}
+              className="w-full md:w-64 flex items-center gap-2 bg-leaf border border-rule-2 hover:border-sky-500/60 text-xs rounded-lg px-2.5 py-1.5 text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span className="flex-1 text-left">Search notes</span>
+              <kbd className="font-sans text-[11px]">{`${MOD_LABEL}${SHIFT_LABEL}F`}</kbd>
+            </button>
           </div>
 
           {creatingType && (

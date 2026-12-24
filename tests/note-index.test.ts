@@ -1,4 +1,5 @@
 import { NoteIndex } from "../src/notes/search/noteIndex";
+import { openOptions } from "../src/notes/search/useSearch";
 import { eq } from "./check";
 
 const indexOf = (texts: Record<string, string>, unread: string[] = []) => {
@@ -58,3 +59,11 @@ eq("by a group's label", passage("Board.canvas", canvas, "roadmap")?.text, "Road
 eq("not by its file format", passage("Board.canvas", canvas, "width"), undefined);
 eq("a broken one by name only", passage("Board.canvas", "{oops", "board"), null);
 eq("a broken one's text is not searched", passage("Board.canvas", "{oops", "oops"), undefined);
+
+console.log("\nopening a result");
+{
+  const index = indexOf({ "Plan.md": "nothing", "A.md": "the plan" });
+  const [byName, byText] = index.search("plan");
+  eq("found by name only: just opens", openOptions(byName, "plan"), {});
+  eq("found in the text: with find", openOptions(byText, " plan "), { find: "plan" });
+}

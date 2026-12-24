@@ -76,6 +76,10 @@ interface EditorProps {
   /** Saves an image with the notes; null when it couldn't be. */
   onAddImage: (file: File) => Promise<string | null>;
   onPreviewImage: (src: string, alt?: string, title?: string) => void;
+  /** Opens find with these words, for a note opened from a search. */
+  findRequest: { path: string; query: string } | null;
+  /** Called once that is done, so an editor rebuilt after a sync doesn't do it again. */
+  onFindRequestUsed: () => void;
 }
 
 // Colours go through the note-text variables (index.css), so a note gets the app's colours;
@@ -110,6 +114,8 @@ export const Editor: FC<EditorProps> = ({
   onClose,
   onAddImage,
   onPreviewImage,
+  findRequest,
+  onFindRequestUsed,
   chrome = "full",
   apiRef,
   onSaveStatusChange,
@@ -509,6 +515,14 @@ export const Editor: FC<EditorProps> = ({
     // poll), and rebuilding on those reset the document and threw the cursor back to the first line.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionKey, vaultPath]);
+
+  // After the effect above, which makes the view of a note that was just opened.
+  useEffect(() => {
+    if (findRequest?.path !== filePath) return;
+    findQuery(findRequest.query);
+    onFindRequestUsed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [findRequest]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-page overflow-hidden">

@@ -1,14 +1,28 @@
+import { useCallback, useEffect, useState } from "react";
 import type { FC } from "react";
 import { NotePage } from "../../editor/NotePage";
+import { isShortcut } from "../../platform/shortcuts";
 import type { ShellProps } from "../shellProps";
 import { Dashboard } from "./Dashboard";
 import { NoteTabs } from "./NoteTabs";
+import { SearchPalette } from "./SearchPalette";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
 /** The desktop window: the top bar, the notes tree, and the open note or the dashboard. */
 export const DesktopShell: FC<ShellProps> = (shell) => {
   const { notes, sync } = shell;
+  const [searching, setSearching] = useState(false);
+  const closeSearch = useCallback(() => setSearching(false), []);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!isShortcut(e, "f", true)) return;
+      e.preventDefault();
+      setSearching(true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   return (
     <>
       <TopBar {...shell} />
@@ -22,10 +36,11 @@ export const DesktopShell: FC<ShellProps> = (shell) => {
               <NotePage notes={notes} onPreviewImage={shell.previewImage} />
             </>
           ) : (
-            <Dashboard notes={notes} />
+            <Dashboard notes={notes} onSearch={() => setSearching(true)} />
           )}
         </main>
       </div>
+      {searching && <SearchPalette notes={notes} onClose={closeSearch} />}
     </>
   );
 };

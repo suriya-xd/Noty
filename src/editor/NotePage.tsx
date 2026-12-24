@@ -46,6 +46,8 @@ export const NotePage: FC<NotePageProps> = ({ notes, touch = false, onOpenFile =
         {...editor}
         chrome={touch ? "minimal" : "full"}
         onRenameFile={notes.rename}
+        findRequest={notes.findRequest}
+        onFindRequestUsed={notes.findRequestUsed}
       />
     </div>
   );
