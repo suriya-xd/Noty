@@ -38,8 +38,8 @@ export const NotePage: FC<NotePageProps> = ({ notes, touch = false, onOpenFile =
   };
   if (isCanvas(path)) return <CanvasView key={`${path}:${notes.editorVersion}`} {...shared} onRefreshFiles={notes.refreshFiles} touchMode={touch} />;
   return (
-    // A note is read on warm paper (index.css, .m-paper); what is around it keeps the graphite.
-    <div className="m-paper relative flex-1 min-h-0 flex flex-col overflow-hidden">
+    // Sets the note text's colours and type (index.css, .note-page).
+    <div className="note-page relative flex-1 min-h-0 flex flex-col overflow-hidden">
       <Editor
         key={notes.editorVersion}
         {...shared}

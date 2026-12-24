@@ -73,8 +73,8 @@ interface EditorProps {
   onPreviewImage: (src: string, alt?: string, title?: string) => void;
 }
 
-// Colours go through the note-text variables (index.css), so the phone layout's ink colours apply;
-// the fallbacks are the desktop's.
+// Colours go through the note-text variables (index.css), so a note gets the app's colours;
+// the fallbacks are a canvas card's.
 const markdownHighlightStyle = HighlightStyle.define([
   { tag: tags.strong, fontWeight: "bold", color: "var(--md-strong, #ffffff)" },
   { tag: tags.emphasis, fontStyle: "italic", color: "var(--md-text-2, #e2e8f0)" },

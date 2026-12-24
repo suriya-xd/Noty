@@ -501,8 +501,7 @@ const CaptureView: FC<{
           File
         </button>
       </Header>
-      {/* The writing itself sits on the warm note page (m-paper, phone layout only). */}
-      <div className="m-paper relative flex-1 min-h-0 flex">
+      <div className="relative flex-1 min-h-0 flex">
         <textarea
           autoFocus
           value={text}

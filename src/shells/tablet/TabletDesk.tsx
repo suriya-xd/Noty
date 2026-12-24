@@ -77,9 +77,7 @@ export const TabletDesk: FC<TabletDeskProps> = ({
             onClick={() => onOpenFile(latest.path)}
             className="t-press group mt-10 w-full text-left rounded-2xl overflow-hidden border border-rule hover:border-rule-2"
           >
-            {/* A torn-off corner of the note page itself: night paper, grain and the margin line. */}
-            <span className="m-paper relative block bg-page px-8 pl-12 pt-6 pb-7">
-              <span aria-hidden className="absolute left-7 top-0 bottom-0 w-px bg-[rgba(196,112,92,0.3)]" />
+            <span className="block bg-leaf px-8 pt-6 pb-7">
               <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
                 Last edited {timeAgo(latest.modified)}
                 {folderOf(latest.path) ? ` · ${folderOf(latest.path)}` : ""}

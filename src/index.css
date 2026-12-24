@@ -32,67 +32,26 @@ html.m-theme {
 }
 
 /*
- * Night paper: the note page only (.m-paper wraps the note editor and the rough note box, on desktop
- * and phone alike; canvases stay on the chrome). Warm like
- * a notebook read under a desk lamp, a blue light filter for reading and writing: the page is
- * brown-black, text is the colour of old paper, and the accent is blue-black fountain-pen ink. The
- * named colours are re-tinted inside the page too, so nothing in a note glares; the chrome around
- * it keeps its true colours.
+ * The note page (.note-page wraps the note editor, not canvases). It sits on the same graphite as the
+ * rest of the app and uses its accents. Only the note text is set here: headings are neutral and
+ * differ by size and weight, and sky marks what can be pressed. Without these variables (a canvas
+ * card's editor) the editor themes fall back to their own colours.
  */
-.m-paper {
-  --color-page: #15130f;
-  --color-leaf: #1d1a15;
-  --color-leaf-2: #24201a;
-  --color-rule: #2b271f;
-  --color-rule-2: #3a3428;
-  --color-faint: #5a5242;
-  --color-muted: #8a806c;
-  --color-soft: #a89e89;
-  --color-ink-2: #cdc4b1;
-  --color-ink: #e4dccb;
-  --color-ink-hi: #efe8d9;
-  --color-on-accent: #11151b;
-
-  /* Blue-black ink. */
-  --color-sky-200: #d3e0ee;
-  --color-sky-300: #b7cae0;
-  --color-sky-400: #9ab4d4;
-  --color-sky-500: #829fc6;
-  --color-sky-600: #6886ae;
-  --color-sky-950: #19202b;
-  /* Kraft paper, for folders and gentle warnings. */
-  --color-amber-300: #e6c690;
-  --color-amber-400: #d8ae69;
-  --color-amber-500: #c69a52;
-  /* Sage, for canvases (in place of violet). */
-  --color-purple-200: #d5e0d1;
-  --color-purple-300: #bacdb4;
-  --color-purple-400: #a0b99a;
-  --color-purple-500: #88a481;
-  --color-emerald-300: #b6d4a9;
-  --color-emerald-400: #9cc28e;
-  --color-emerald-500: #82ae73;
-  --color-emerald-950: #172012;
-  --color-red-400: #e2937f;
-  --color-red-500: #cf705c;
-  --color-red-950: #2b1611;
-  --color-orange-500: #d98a4e;
-
-  /* Note text, in ink rather than colour: headings differ by size and weight, links by ink. */
-  --md-strong: #f3ecdd;
-  --md-h2: #ece4d3;
-  --md-h3: #ddd3be;
-  --md-h4: #cfc5b0;
-  --md-text-2: #ddd5c4;
-  --md-dim: #9d937f;
-  --md-dimmer: #6f6654;
-  --md-quote: #cbc2ae;
-  --md-accent: #9ab4d4;
-  --md-accent-2: #d3b27e;
-  --md-link: #9ab4d4;
-  --md-link-hover: #b7cae0;
-  --md-check: #6886ae;
-  --md-atom: #c7a77a;
+.note-page {
+  --md-strong: var(--color-ink-hi);
+  --md-h2: var(--color-ink-hi);
+  --md-h3: var(--color-ink-hi);
+  --md-h4: var(--color-ink);
+  --md-text-2: var(--color-ink);
+  --md-dim: var(--color-soft);
+  --md-dimmer: var(--color-muted);
+  --md-quote: var(--color-ink-2);
+  --md-accent: var(--color-sky-400);
+  --md-accent-2: var(--color-sky-300);
+  --md-link: var(--color-sky-400);
+  --md-link-hover: var(--color-sky-300);
+  --md-check: var(--color-sky-600);
+  --md-atom: var(--color-soft);
   --md-title-weight: 700;
 
   background-color: var(--color-page);
@@ -235,42 +194,22 @@ html.m-theme {
   letter-spacing: -0.005em;
 }
 
-/*
- * Paper grain over the note page: a faint noise, so the page reads as paper rather than glass. It
- * never moves and takes no touches. Only the page gets it: over the chrome it greyed every colour.
- */
-.m-paper::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0.05;
-  mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.95 0 0 0 0 0.85 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* The note editor on phones: a serif page with a notebook's margin line. */
+/* The note editor on phones: the app's own text font, with room for the bottom toolbar. */
 .m-shell .cm-editor,
 .m-shell .cm-editor .cm-scroller {
-  font-family: "Literata", Georgia, serif;
-  font-optical-sizing: auto;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 .m-shell .cm-editor .cm-scroller {
   padding: 0;
 }
 .m-shell .cm-editor .cm-content {
-  padding: 18px 22px 120px 30px !important;
+  padding: 18px 22px 120px 22px !important;
   font-size: 17px;
   line-height: 1.72 !important;
-  background-image: linear-gradient(to right, rgba(196, 112, 92, 0.22), rgba(196, 112, 92, 0.22));
-  background-size: 1px 100%;
-  background-position: 16px 0;
-  background-repeat: no-repeat;
 }
 /*
  * Sideways, the page keeps a readable measure: the text column stays about 70 characters wide,
- * centred, with the paper either side of it (and clear of the camera cutout).
+ * centred, with the page either side of it (and clear of the camera cutout).
  */
 @media (orientation: landscape) {
   .m-shell .cm-editor .cm-scroller {
@@ -282,7 +221,6 @@ html.m-theme {
   }
 }
 
-/* A serif carries weight well: headings set a step lighter than the desktop's. */
 .m-shell .cm-editor .cm-md-h1,
 .m-shell .cm-editor .cm-md-h2 {
   font-weight: 700 !important;
@@ -293,39 +231,44 @@ html.m-theme {
 }
 .m-shell .cm-editor .cm-md-inline-code,
 .m-shell .cm-editor .cm-md-codeblock {
-  font-family: "JetBrains Mono", monospace;
+  font-family: "JetBrains Mono", monospace !important;
 }
 
 /*
- * The note editor on desktop: the same serif page as the phone's, in a column of about 70
- * characters, with the notebook's margin line just left of the text.
+ * The note editor on desktop: the same type as the phone's, in a centred column of about 70
+ * characters.
  */
-html:not(.m-theme) .m-paper .cm-editor,
-html:not(.m-theme) .m-paper .cm-editor .cm-scroller {
-  font-family: "Literata", Georgia, serif;
-  font-optical-sizing: auto;
+html:not(.m-theme) .note-page .cm-editor,
+html:not(.m-theme) .note-page .cm-editor .cm-scroller {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
-html:not(.m-theme) .m-paper .cm-editor .cm-content {
-  max-width: 780px;
-  padding: 36px 40px 160px 52px !important;
+html:not(.m-theme) .note-page .cm-editor .cm-content {
+  max-width: 768px;
+  padding: 36px 40px 160px 40px !important;
   font-size: 17px;
   line-height: 1.72 !important;
-  background-image: linear-gradient(to right, rgba(196, 112, 92, 0.22), rgba(196, 112, 92, 0.22));
-  background-size: 1px 100%;
-  background-position: 30px 0;
-  background-repeat: no-repeat;
 }
-html:not(.m-theme) .m-paper .cm-editor .cm-md-h1,
-html:not(.m-theme) .m-paper .cm-editor .cm-md-h2 {
+html:not(.m-theme) .note-page .cm-editor .cm-md-h1,
+html:not(.m-theme) .note-page .cm-editor .cm-md-h2 {
   font-weight: 700 !important;
 }
-html:not(.m-theme) .m-paper .cm-editor .cm-md-h3,
-html:not(.m-theme) .m-paper .cm-editor .cm-md-h4 {
+html:not(.m-theme) .note-page .cm-editor .cm-md-h3,
+html:not(.m-theme) .note-page .cm-editor .cm-md-h4 {
   font-weight: 650 !important;
 }
-html:not(.m-theme) .m-paper .cm-editor .cm-md-inline-code,
-html:not(.m-theme) .m-paper .cm-editor .cm-md-codeblock {
-  font-family: "JetBrains Mono", monospace;
+html:not(.m-theme) .note-page .cm-editor .cm-md-inline-code,
+html:not(.m-theme) .note-page .cm-editor .cm-md-codeblock {
+  font-family: "JetBrains Mono", monospace !important;
+}
+
+/* A note's title and headings are set in the same serif as every other title in the app. */
+.note-page .cm-editor :is(.cm-inline-title, .cm-md-h1, .cm-md-h2, .cm-md-h3, .cm-md-h4, .cm-md-h5, .cm-md-h6) {
+  font-family: "Literata", Georgia, "Times New Roman", serif;
+  font-optical-sizing: auto;
+}
+
+.note-page .cm-editor :is(.cm-md-inline-code, .cm-md-table code) {
+  background-color: var(--color-leaf) !important;
 }
 
 /* Ruled lines under rows, like a page of a notebook. */
@@ -684,12 +627,11 @@ html.t-theme {
   }
 }
 
-/* The note page: the desktop's serif column, a little larger for reading at arm's length, centred. */
-html.t-theme .m-paper .cm-editor .cm-content {
-  max-width: 760px;
+/* The note page: the desktop's column, a little larger for reading at arm's length, centred. */
+html.t-theme .note-page .cm-editor .cm-content {
+  max-width: 748px;
   margin: 0 auto;
-  padding: 44px 48px 200px 60px !important;
+  padding: 44px 48px 200px 48px !important;
   font-size: 18.5px;
   line-height: 1.75 !important;
-  background-position: 36px 0;
 }

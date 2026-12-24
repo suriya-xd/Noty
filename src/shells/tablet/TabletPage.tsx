@@ -38,7 +38,7 @@ interface TabletPageProps {
   desk: ReactNode;
 }
 
-/** The third region: the open note on night paper, with its trail, sync state and tools. */
+/** The third region: the open note, with its trail, sync state and tools. */
 export const TabletPage: FC<TabletPageProps> = (p) => {
   const editorApi = useRef<EditorHandle | null>(null);
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
