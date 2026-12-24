@@ -1,8 +1,10 @@
+import { useRef } from "react";
 import type { ComponentProps, FC } from "react";
 import { CanvasView } from "../canvas/LazyCanvasView";
 import { isCanvas } from "../notes/paths";
 import type { Notes, OpenFileOptions } from "../notes/useNotes";
 import { Editor } from "./Editor";
+import type { FindPlace } from "./Editor";
 
 export type PreviewImage = (src: string, alt?: string, title?: string) => void;
 
@@ -22,6 +24,7 @@ interface NotePageProps extends Pick<ComponentProps<typeof Editor>, "apiRef" | "
 
 /** The open note or canvas. Rebuilt when a sync changed it on disk (`editorVersion`). */
 export const NotePage: FC<NotePageProps> = ({ notes, touch = false, onOpenFile = notes.openNote, onPreviewImage, ...editor }) => {
+  const findPlaceRef = useRef<FindPlace | null>(null);
   const path = notes.openPath;
   if (!path) return null;
   const shared = {
@@ -48,6 +51,7 @@ export const NotePage: FC<NotePageProps> = ({ notes, touch = false, onOpenFile =
         onRenameFile={notes.rename}
         findRequest={notes.findRequest}
         onFindRequestUsed={notes.findRequestUsed}
+        findPlaceRef={findPlaceRef}
       />
     </div>
   );

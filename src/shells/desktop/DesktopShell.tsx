@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { FC } from "react";
 import { NotePage } from "../../editor/NotePage";
 import { isShortcut } from "../../platform/shortcuts";
+import { isDialogOpen } from "../../ui/useEscapeKey";
 import type { ShellProps } from "../shellProps";
 import { Dashboard } from "./Dashboard";
 import { NoteTabs } from "./NoteTabs";
@@ -18,7 +19,7 @@ export const DesktopShell: FC<ShellProps> = (shell) => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!isShortcut(e, "f", true)) return;
       e.preventDefault();
-      setSearching(true);
+      if (!isDialogOpen()) setSearching(true);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

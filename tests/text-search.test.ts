@@ -13,6 +13,8 @@ eq("accents", found("Un Café noir", "cafe"), ["Café"]);
 eq("accents typed apart", found("Un Cafe\u0301 noir", "café"), ["Cafe\u0301"]);
 eq("no spaces between words", found("明日の会議です", "会議"), ["会議"]);
 eq("nothing to look for", matchesIn("text", " ** "), []);
+eq("an emoji is not a word", [queryWords("❤️ love"), found("I love every word", "❤️")], [["love"], []]);
+eq("vowel signs tell words apart", found("दिन दान दुनिया", "दिन"), ["दिन"]);
 eq("the query's words", queryWords("Sync the sync"), ["sync", "the"]);
 
 console.log("\nranking");

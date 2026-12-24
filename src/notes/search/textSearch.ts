@@ -16,11 +16,13 @@ export interface Word extends Range {
 
 // Scripts written without spaces: every character is a word of its own.
 const UNSPACED = String.raw`\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}`;
-const LETTER = String.raw`(?:(?![${UNSPACED}])[\p{L}\p{N}\p{M}])`;
+const LETTER = String.raw`(?:(?![${UNSPACED}])[\p{L}\p{N}]\p{M}*)`;
 // An apostrophe inside a word belongs to it: the "t" of "don't" is not a word.
 const WORD = new RegExp(`[${UNSPACED}]|${LETTER}+(?:['’]${LETTER}+)*`, "gu");
 
-const fold = (word: string) => word.normalize("NFD").replace(/\p{M}/gu, "").replace(/’/g, "'").toLowerCase();
+// Only accents are taken off. Marks of other scripts, such as Hindi's vowel signs, make other words.
+const fold = (word: string) =>
+  word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").replace(/’/g, "'").toLowerCase();
 
 export function wordsIn(text: string): Word[] {
   return Array.from(text.matchAll(WORD), (m) => ({ word: fold(m[0]), from: m.index, to: m.index + m[0].length }));

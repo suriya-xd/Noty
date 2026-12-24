@@ -38,13 +38,23 @@ import type { FormatKind } from "./editorCommands";
 import { EditorHeader } from "./EditorHeader";
 import { FormatToolbar } from "./FormatToolbar";
 import { FindBar } from "./FindBar";
-import { findField, findInNote, findSpec, stepSpec } from "./findInNote";
+import { findField, findInNote, findSpec, samePlace, stepSpec } from "./findInNote";
+import { isDialogOpen, useEscapeKey } from "../ui/useEscapeKey";
 import { isShortcut } from "../platform/shortcuts";
 import { BacklinksPanel } from "./BacklinksPanel";
 import { InsertImageModal } from "./InsertImageModal";
 import { openExternal } from "../platform/noeticBridge";
 import { altTextFor, imageFromDataTransfer } from "../notes/imageUpload";
 import type { VaultEntry } from "../platform/types";
+
+/** What find was at when its editor was taken down. */
+export interface FindPlace {
+  path: string;
+  query: string;
+  text: string;
+  /** Where the current match was in `text`. */
+  at: number;
+}
 
 /** Imperative commands API, used by the mobile shell's own toolbar. */
 export interface EditorHandle {
@@ -80,6 +90,8 @@ interface EditorProps {
   findRequest: { path: string; query: string } | null;
   /** Called once that is done, so an editor rebuilt after a sync doesn't do it again. */
   onFindRequestUsed: () => void;
+  /** Outlives this editor, so find goes on where it was when a sync rebuilds it. */
+  findPlaceRef: MutableRefObject<FindPlace | null>;
 }
 
 // Colours go through the note-text variables (index.css), so a note gets the app's colours;
@@ -116,6 +128,7 @@ export const Editor: FC<EditorProps> = ({
   onPreviewImage,
   findRequest,
   onFindRequestUsed,
+  findPlaceRef,
   chrome = "full",
   apiRef,
   onSaveStatusChange,
@@ -145,6 +158,7 @@ export const Editor: FC<EditorProps> = ({
     if (chrome === "full") view.focus();
   };
   useBackLayer(chrome === "minimal" && !!find, closeFind);
+  useEscapeKey(!!find, closeFind, false);
   const findQuery = (query: string) => {
     const view = editorViewRef.current;
     if (!view) return;
@@ -171,7 +185,7 @@ export const Editor: FC<EditorProps> = ({
   useEffect(() => {
     // On the window: the focus is often outside the text, as when a note was just opened.
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || !isShortcut(e, "f")) return;
+      if (e.defaultPrevented || !isShortcut(e, "f") || isDialogOpen()) return;
       e.preventDefault();
       openFind();
     };
@@ -500,13 +514,21 @@ export const Editor: FC<EditorProps> = ({
     // The link button and Ctrl/Cmd+K open the link popup for this note.
     setLinkPrompt(view, (request) => setLinkPopover({ mode: "edit", request }));
     setLinkPopover(null);
-    setFind(null);
     setUndoState({ canUndo: false, canRedo: false });
+    const place = findPlaceRef.current;
+    findPlaceRef.current = null;
+    if (place?.path === filePath) {
+      setFind({ query: place.query, count: 0, current: -1, focusRequest: 0 });
+      view.dispatch(findSpec(view.state, place.query, samePlace(place.text, view.state.doc.toString(), place.at)));
+    } else setFind(null);
 
     return () => {
       // Leaving this note with a save still pending: write it now instead of dropping the last
       // half-second of typing.
       void flushSave();
+      const { query, matches, current } = view.state.field(findField);
+      const at = matches[current]?.from ?? 0;
+      findPlaceRef.current = query ? { path: latestPathRef.current, query, text: view.state.doc.toString(), at } : null;
       setLinkPrompt(view, null);
       view.destroy();
     };

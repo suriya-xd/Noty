@@ -32,12 +32,6 @@ export const FindBar: FC<FindBarProps> = ({ query, count, current, touch, focusR
       data-find-bar
       role="search"
       aria-label="Find in note"
-      onKeyDown={(e) => {
-        if (e.key !== "Escape") return;
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }}
       className={`shrink-0 flex items-center gap-1 border-b border-rule bg-leaf ${touch ? "h-14 pl-4 pr-1.5" : "h-10 pl-6 pr-4"}`}
     >
       <Search className="w-4 h-4 text-muted shrink-0" />

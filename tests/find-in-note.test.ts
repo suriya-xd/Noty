@@ -1,6 +1,6 @@
 import { EditorState } from "@codemirror/state";
 import type { TransactionSpec } from "@codemirror/state";
-import { findField, findInNote, findSpec, stepSpec } from "../src/editor/findInNote";
+import { findField, findInNote, findSpec, samePlace, stepSpec } from "../src/editor/findInNote";
 import { markdownTables } from "../src/editor/markdownTables";
 import { eq } from "./check";
 
@@ -41,3 +41,9 @@ const table = "before\n\n| a | b |\n| - | - |\n| c | needle |\n";
 const inTable = apply(note(table), findSpec(note(table), "needle"));
 eq("found", current(inTable)?.[0], 0);
 eq("but not selected", inTable.selection.main.empty, true);
+
+console.log("\nafter a sync rewrote the note");
+eq("text added above", samePlace("one sync two", "new one sync two", 4), 8);
+eq("text removed above", samePlace("old one sync two", "one sync two", 8), 4);
+eq("text changed below", samePlace("one sync two", "one sync two three", 4), 4);
+eq("the place itself is gone", samePlace("one sync two", "one", 4), 3);

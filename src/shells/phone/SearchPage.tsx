@@ -10,9 +10,9 @@ import { NoteGlyph, SectionLabel, Spine, StatusDot } from "./pieces";
 
 /** Notes by name and text, and folders by name, over the shelf while something is typed in the search box. */
 export const SearchPage: FC<{ phone: Phone }> = ({ phone: { shell, nav, marks } }) => {
-  const { listed } = shell.notes;
+  const { listed, openPath } = shell.notes;
   const { query } = nav;
-  const { folders, notes } = useSearch(query, listed);
+  const { folders, notes } = useSearch(query, listed, !!openPath);
   const matchCount = folders.length + notes.length;
 
   return (

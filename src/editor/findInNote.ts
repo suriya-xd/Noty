@@ -79,6 +79,17 @@ export function stepSpec(state: EditorState, by: 1 | -1): TransactionSpec | null
   return show(state, { ...find, current: (find.current + by + count) % count });
 }
 
+/** Where a place in a note is after its text was replaced by another version, as a sync does. */
+export function samePlace(before: string, after: string, pos: number): number {
+  const shorter = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < shorter && before[start] === after[start]) start++;
+  if (pos < start) return pos;
+  let end = 0;
+  while (end < shorter - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end++;
+  return before.length - pos <= end ? after.length - (before.length - pos) : start;
+}
+
 /** Highlights cannot reach into a table, which is a widget, so its cells with a match are marked. */
 const tableCells = ViewPlugin.fromClass(
   class {

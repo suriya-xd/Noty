@@ -6,6 +6,7 @@ import { matchesIn } from "../../notes/search/textSearch";
 import { openOptions, useSearch } from "../../notes/search/useSearch";
 import type { Notes } from "../../notes/useNotes";
 import { MatchedText } from "../../ui/MatchedText";
+import { useEscapeKey } from "../../ui/useEscapeKey";
 import { revealInSidebar } from "./revealInSidebar";
 
 /** The notes search, over whatever is open. A result opens at the match. */
@@ -13,6 +14,7 @@ export const SearchPalette: FC<{ notes: Notes; onClose: () => void }> = ({ notes
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const { folders, notes: hits } = useSearch(query, notes.listed);
+  useEscapeKey(true, onClose);
   const rowsRef = useRef<HTMLDivElement>(null);
 
   const rows = [
@@ -56,8 +58,7 @@ export const SearchPalette: FC<{ notes: Notes; onClose: () => void }> = ({ notes
             }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
-              if (e.key === "Escape") onClose();
-              else if (e.key === "Enter") open(rows[at], e.shiftKey);
+              if (e.key === "Enter") open(rows[at], e.shiftKey);
               else if (e.key === "ArrowDown") setActive(Math.min(at + 1, rows.length - 1));
               else if (e.key === "ArrowUp") setActive(Math.max(at - 1, 0));
               else return;
