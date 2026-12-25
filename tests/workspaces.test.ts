@@ -104,6 +104,16 @@ eq("both are listed", await call("list_workspaces", { vault_path: a, refresh: tr
   workspaces: ["personal", "Work-Notes"],
 });
 
+console.log("drafts an AI app left");
+for (const name of ["personal-agent-draft", "Work-Notes-agent-draft-2", "agent-drafts"]) inOrigin("branch", name, "personal");
+eq("drafts aren't listed as workspaces", (await call("list_workspaces", { vault_path: a, refresh: true })).workspaces, [
+  "agent-drafts",
+  "personal",
+  "Work-Notes",
+]);
+await fails("a workspace can't be named like one", call("create_workspace", { vault_path: a, name: "Trip agent draft" }));
+for (const name of ["personal-agent-draft", "Work-Notes-agent-draft-2", "agent-drafts"]) inOrigin("branch", "-D", name);
+
 console.log("second device");
 const b = device("b");
 await call("init_or_open_vault", { vault_path: b });

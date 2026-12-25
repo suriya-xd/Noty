@@ -99,7 +99,16 @@ fn workspace_base(repo: &Repository) -> Result<git2::Oid, String> {
     empty_root_commit(repo)
 }
 
+/// Whether a branch holds changes an AI app is proposing (skills/noetic): `<workspace>-agent-draft`,
+/// or that and a number. It isn't a workspace, though one that is already open is treated as one.
+fn is_draft(branch: &str) -> bool {
+    let name = branch.trim_end_matches(|c: char| c.is_ascii_digit());
+    let name = if name.len() < branch.len() { name.strip_suffix('-').unwrap_or("") } else { name };
+    name.ends_with("-agent-draft")
+}
+
 fn collect_workspaces(repo: &Repository) -> WorkspaceList {
+    let current = current_workspace(repo);
     let mut names: BTreeSet<String> = BTreeSet::new();
     if let Ok(branches) = repo.branches(None) {
         for (branch, kind) in branches.flatten() {
@@ -111,7 +120,7 @@ fn collect_workspaces(repo: &Repository) -> WorkspaceList {
                     None => continue,
                 },
             };
-            if name != STORAGE_BRANCH && name != "HEAD" {
+            if name != STORAGE_BRANCH && name != "HEAD" && (!is_draft(name) || current.as_deref() == Some(name)) {
                 names.insert(name.to_string());
             }
         }
@@ -119,7 +128,7 @@ fn collect_workspaces(repo: &Repository) -> WorkspaceList {
     let mut workspaces: Vec<String> = names.into_iter().collect();
     workspaces.sort_by_key(|n| n.to_lowercase());
     WorkspaceList {
-        current: current_workspace(repo),
+        current,
         workspaces,
     }
 }
@@ -143,6 +152,9 @@ fn workspace_branch_name(name: &str) -> Result<String, String> {
     }
     if cleaned.eq_ignore_ascii_case(STORAGE_BRANCH) || cleaned.eq_ignore_ascii_case("HEAD") {
         return Err(format!("\"{}\" is reserved. Pick a different name.", cleaned));
+    }
+    if is_draft(&cleaned) {
+        return Err("Names ending in \"agent draft\" are kept for AI apps. Pick a different name.".to_string());
     }
     let valid = !cleaned.starts_with('-')
         && !cleaned.contains('/')
