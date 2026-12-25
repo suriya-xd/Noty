@@ -11,7 +11,11 @@ import { commitAll, saveBeforeLeaving } from "./sync";
 const WELCOME_NOTE =
   "Noetic keeps your notes as plain Markdown files on this device and backs them up to your account.\n\n- **Sync now** uploads your changes and brings in the ones made on your other devices.\n- **Workspaces** keep separate sets of notes apart, for example Personal and Work. Switch or add one from the workspace menu.\n";
 
+/** Changes an AI app is proposing (skills/noetic), not a workspace. */
+const DRAFT = /-agent-draft(-\d+)?$/;
+
 export async function listWorkspaces(cwd: string): Promise<WorkspaceList> {
+  const current = await currentWorkspace(cwd);
   const names = new Set<string>();
   try {
     const { stdout } = await git(
@@ -20,11 +24,11 @@ export async function listWorkspaces(cwd: string): Promise<WorkspaceList> {
     );
     for (const ref of stdout.split("\n").map((l) => l.trim()).filter(Boolean)) {
       const name = ref.replace(/^refs\/heads\//, "").replace(/^refs\/remotes\/origin\//, "");
-      if (name !== STORAGE_BRANCH && name !== "HEAD") names.add(name);
+      if (name !== STORAGE_BRANCH && name !== "HEAD" && (!DRAFT.test(name) || name === current)) names.add(name);
     }
   } catch {}
   const workspaces = [...names].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
-  return { current: await currentWorkspace(cwd), workspaces };
+  return { current, workspaces };
 }
 
 /** Where a new workspace starts: the empty commit on the storage branch. */
@@ -68,6 +72,7 @@ async function newWorkspaceName(cwd: string, typed: unknown): Promise<string> {
   if (name.toLowerCase() === STORAGE_BRANCH || name.toUpperCase() === "HEAD") {
     throw new Error(`"${name}" is reserved. Pick a different name.`);
   }
+  if (DRAFT.test(name)) throw new Error('Names ending in "agent draft" are kept for AI apps. Pick a different name.');
   const valid =
     !name.startsWith("-") &&
     !name.includes("/") &&

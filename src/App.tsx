@@ -38,6 +38,7 @@ const AccountSettingsModal = lazy(() =>
 const WorkspaceModal = lazy(() => import("./account/WorkspaceModal").then((m) => ({ default: m.WorkspaceModal })));
 const ImagePreviewModal = lazy(() => import("./ui/ImagePreviewModal").then((m) => ({ default: m.ImagePreviewModal })));
 const AssetsModal = lazy(() => import("./notes/AssetsModal").then((m) => ({ default: m.AssetsModal })));
+const AiGuideModal = lazy(() => import("./ai-guide/AiGuideModal").then((m) => ({ default: m.AiGuideModal })));
 const RoughNotesScreen = lazy(() => import("./rough-notes/RoughNotesScreen").then((m) => ({ default: m.RoughNotesScreen })));
 const InboxPage = lazy(() => import("./rough-notes/RoughNotesScreen").then((m) => ({ default: m.InboxPage })));
 
@@ -76,6 +77,7 @@ export default function App() {
   const previewImage: PreviewImage = (src, alt, title) => setPreview({ src, alt, title });
   const [isSettingsOpen, setSettingsOpen] = useState(false);
   const [isAssetsOpen, setAssetsOpen] = useState(false);
+  const [isAiGuideOpen, setAiGuideOpen] = useState(false);
   const [roughRequest, setRoughRequest] = useState<RoughNotesRequest | null>(null);
   const inboxIsPage = layout !== "desktop";
   const [inboxRequest, setInboxRequest] = useState<object | null>(null);
@@ -122,6 +124,7 @@ export default function App() {
     openSignIn: session.openSignIn,
     openSettings: () => setSettingsOpen(true),
     openAssets: () => setAssetsOpen(true),
+    openAiGuide: () => setAiGuideOpen(true),
     openInbox,
     newRoughNote: () => setRoughRequest({ view: "capture" }),
     previewImage,
@@ -167,6 +170,19 @@ export default function App() {
           }}
           assetCount={assetFiles(notes.files).length}
           onOpenAssets={() => setAssetsOpen(true)}
+          onOpenAiGuide={() => setAiGuideOpen(true)}
+        />
+      </OnceOpened>
+      <OnceOpened open={isAiGuideOpen}>
+        <AiGuideModal
+          isOpen={isAiGuideOpen}
+          onClose={() => setAiGuideOpen(false)}
+          isSignedIn={!!notes.status?.remote_url}
+          onSignIn={() => {
+            setAiGuideOpen(false);
+            setSettingsOpen(false);
+            session.openSignIn();
+          }}
         />
       </OnceOpened>
       <OnceOpened open={isAssetsOpen}>

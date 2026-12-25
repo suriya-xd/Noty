@@ -12,6 +12,7 @@ import {
   Loader2,
   LogOut,
   Mail,
+  MessagesSquare,
   RefreshCw,
   Sparkles,
   User,
@@ -34,6 +35,8 @@ interface AccountSettingsModalProps {
   assetCount: number;
   /** Opens the uploaded files, which are kept out of the notes list. */
   onOpenAssets: () => void;
+  /** Opens the guide to using the notes with an AI app. */
+  onOpenAiGuide: () => void;
 }
 
 export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
@@ -43,6 +46,7 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
   onAccountChanged,
   assetCount,
   onOpenAssets,
+  onOpenAiGuide,
 }) => {
   useEscapeKey(isOpen, onClose);
   useBackLayer(isOpen, onClose);
@@ -250,6 +254,22 @@ export const AccountSettingsModal: FC<AccountSettingsModalProps> = ({
               <span className="text-zinc-500">
                 {assetCount === 0 ? "None yet" : plural(assetCount, "file")}
               </span>
+              <ChevronRight className="w-3.5 h-3.5 text-zinc-500" />
+            </button>
+          </div>
+
+          <div className="pt-4 border-t border-rule-2 space-y-2">
+            <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block">
+              AI apps
+            </span>
+            <button
+              type="button"
+              onClick={onOpenAiGuide}
+              className="w-full p-3 bg-leaf hover:bg-leaf-2 border border-rule-2 rounded-xl flex items-center gap-2.5 text-xs text-zinc-300 transition-colors cursor-pointer"
+            >
+              <MessagesSquare className="w-4 h-4 text-zinc-500 shrink-0" />
+              <span className="flex-1 text-left">Use your notes with an AI app</span>
+              <span className="text-zinc-500">Optional</span>
               <ChevronRight className="w-3.5 h-3.5 text-zinc-500" />
             </button>
           </div>

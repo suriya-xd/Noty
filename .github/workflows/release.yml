@@ -143,9 +143,15 @@ jobs:
           done
           ls -l apk-out
 
-      - name: Upload APK to Release
+      # The guide in the app (src/ai-guide) downloads this from the latest release.
+      - name: Package the skill for AI apps
+        run: cd skills && zip -r ../apk-out/noetic-skill.zip noetic
+
+      - name: Upload APK and skill to Release
         uses: softprops/action-gh-release@v2
         with:
-          files: apk-out/*.apk
+          files: |
+            apk-out/*.apk
+            apk-out/noetic-skill.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -520,3 +520,21 @@ fn the_background_upload_clears_uploaded_rough_notes() {
     upload_waiting(path(&d.mac), None).unwrap();
     assert!(!note.exists());
 }
+
+#[test]
+fn drafts_from_an_ai_app_are_not_workspaces() {
+    let d = devices("drafts");
+    let cloud = Repository::open(d.mac.parent().unwrap().join("cloud.git")).unwrap();
+    let commit = cloud.find_reference("refs/heads/Personal").unwrap().peel_to_commit().unwrap();
+    for name in ["Personal-agent-draft", "Personal-agent-draft-2", "agent-drafts"] {
+        cloud.branch(name, &commit, false).unwrap();
+    }
+    let list = list_workspaces(path(&d.mac), true).unwrap();
+    assert_eq!(list.workspaces, ["agent-drafts", "Personal"]);
+    assert!(create_workspace(path(&d.mac), "Trip agent draft").is_err());
+
+    // One opened by an earlier version of the app stays listed while it is open.
+    switch_workspace(path(&d.mac), "Personal-agent-draft").unwrap();
+    let list = list_workspaces(path(&d.mac), false).unwrap();
+    assert_eq!(list.workspaces, ["agent-drafts", "Personal", "Personal-agent-draft"]);
+}
