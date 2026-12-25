@@ -24,6 +24,8 @@ export interface ShellProps {
   openSettings: () => void;
   /** The uploaded images (the assets folder), which are kept out of the notes lists. */
   openAssets: () => void;
+  /** The guide to using the notes with an AI app. */
+  openAiGuide: () => void;
   openInbox: () => void;
   newRoughNote: () => void;
   previewImage: PreviewImage;

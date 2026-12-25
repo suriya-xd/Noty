@@ -20,6 +20,7 @@ Noetic is an Obsidian-style note-taking app built with **Tauri v2 (Rust) + React
 - **Workspaces.** Separate sets of notes (Personal, Work…) in one account, each a branch of the same repo.
 - **Rough notes with on-device AI.** Jot something down fast, then file it later. A small embedding model (all-MiniLM-L6-v2, quantized, run with ONNX Runtime) suggests the 3 notes it most likely belongs to. Nothing leaves the device.
 - **Android "Share to Noetic".** Text shared from any app lands in the inbox.
+- **Works with your AI app, if you want.** An optional guide in Settings connects any AI app that supports GitHub and skills. The [Noetic skill](skills/noetic/SKILL.md) tells it to restructure your notes without changing your words.
 - **An ecosystem.** My Android apps Crax (workouts) and Cents (expenses) write their reports into the same notes repo, so they show up in Noetic as ordinary linked notes.
 
 ## Architecture
@@ -34,6 +35,7 @@ src/
  ├─ editor/ canvas/   the note editor and the boards
  ├─ sync/ account/    when and what to sync; sign-in and workspaces
  ├─ rough-notes/      the inbox, filing and suggestions
+ ├─ ai-guide/         the guide to using the notes with an AI app
  ├─ android/          shared text and the home screen widgets
  ├─ ui/ lib/          shared pieces that know nothing of notes
  └─ platform/         the bridge to the backend, and the device
@@ -89,6 +91,7 @@ Tests:
 npm test                  # everything in tests/
 npm test -- links         # only the files whose name contains "links"
 cargo test --manifest-path src-tauri/Cargo.toml
+python3 tests/check_words_test.py    # the word check in skills/noetic
 ```
 
 A build without the model still works, with suggestions turned off; a release build stops with a message asking for it. Suggestions aren't available in the browser dev mode, where a note can be chosen by name instead.

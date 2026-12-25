@@ -167,3 +167,11 @@ Quick captures, filed into the notes later. Built from GitHub issues #1 to #7.
 ### 7.3 Find in note
 - Cmd/Ctrl+F, or the search button (in the note's menu on the phone). It starts in the passage that ranks best, or at the selected text, and steps through the note from top to bottom, round the ends. Esc or Back closes it.
 - The current match is selected, so its line shows its Markdown and a match in a link's address can be seen. In a table, the cell is marked instead.
+
+---
+
+## 8. AI apps
+- Optional. Settings has a guide (`src/ai-guide`) to connecting an AI app: a privacy notice, then four steps. Noetic itself sends nothing to one and needs no server.
+- The AI app works on the `noetic-notes` repository with GitHub's own tools, following the skill in `skills/noetic`: restructure notes without changing their words (checked by its script), create notes only when asked, and propose changes as a draft first. Noetic doesn't enforce this.
+- A draft is a branch named `<workspace>-agent-draft`, or that and `-<number>`. It isn't listed as a workspace unless it is open, and a workspace can't be given such a name.
+- Each release carries the skill as `noetic-skill.zip`, which the guide downloads.

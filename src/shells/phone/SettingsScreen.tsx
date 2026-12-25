@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowLeft, ArrowUpDown, ChevronRight, Folder, Image as ImageIcon, Layers, Link2, RefreshCw, User } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, ChevronRight, Folder, Image as ImageIcon, Layers, Link2, MessagesSquare, RefreshCw, User } from "lucide-react";
 import { GitHubService } from "../../account/githubService";
 import { plural } from "../../lib/plural";
 import { assetFiles } from "../../notes/assets";
@@ -158,6 +158,13 @@ export const SettingsScreen: FC<{ phone: Phone; onClose: () => void }> = ({ phon
               value={assetCount === 0 ? "None yet" : plural(assetCount, "file")}
               onClick={shell.openAssets}
             />
+          </div>
+        </section>
+
+        <section>
+          <SectionLabel>AI apps</SectionLabel>
+          <div className="rounded-2xl bg-leaf border border-rule overflow-hidden">
+            <SettingsRow icon={MessagesSquare} label="Use your notes with an AI app" value="Optional" onClick={shell.openAiGuide} />
           </div>
         </section>
 
